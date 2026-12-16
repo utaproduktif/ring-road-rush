@@ -63,16 +63,34 @@ function lireGlb(buf) {
     for (const pr of json.meshes[n.mesh].primitives) {
       if (pr.mode !== undefined && pr.mode !== 4) continue;
       const pos = acc(pr.attributes.POSITION), nrm = pr.attributes.NORMAL !== undefined ? acc(pr.attributes.NORMAL) : null;
+      const uv = pr.attributes.TEXCOORD_0 !== undefined ? acc(pr.attributes.TEXCOORD_0) : null;
       const col = pr.attributes.COLOR_0 !== undefined ? acc(pr.attributes.COLOR_0,true) : null;
       const idx = pr.indices !== undefined ? acc(pr.indices).data : Float32Array.from({ length: pos.count }, (_, k) => k);
       const mat = pr.material !== undefined ? json.materials[pr.material].name : 'paint';
-      prims.push({ pos, nrm, col, idx, mat });
+      prims.push({ pos, nrm, col, uv, idx, mat });
     }
     pieces.push({ name: n.name || '', M, prims });
   });
+  let embeddedImg = null;
+  if (json.images && json.images.length && json.images[0].bufferView !== undefined) {
+    const im = json.images[0], bv = json.bufferViews[im.bufferView];
+    const off = bin0 + (bv.byteOffset || 0);
+    embeddedImg = { bytes: new Uint8Array(buf, off, bv.byteLength), mime: im.mimeType || 'image/jpeg' };
+  }
+  pieces.embeddedImg = embeddedImg;
   return pieces;
 }
 
+let _whiteTex = null;
+function getWhiteTex(gl) {
+  if (_whiteTex) return _whiteTex;
+  _whiteTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, _whiteTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  return _whiteTex;
+}
 export class CarMesh {
   constructor(gl, shadowSize = 1024) {
     this.gl = gl;
@@ -148,7 +166,26 @@ export class CarMesh {
   async load(url) {
     const r = await fetch(url);
     if (!r.ok) throw new Error('voiture introuvable : ' + r.status);
-    this.build(lireGlb(await r.arrayBuffer()));
+    const pieces = lireGlb(await r.arrayBuffer());
+    this.build(pieces);
+    if (pieces.embeddedImg) {
+      try {
+        const bmp = await createImageBitmap(new Blob([pieces.embeddedImg.bytes], { type: pieces.embeddedImg.mime }));
+        const gl = this.gl, tx = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tx);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+        const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+        if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+        bmp.close();
+        this.tex = tx; this.hasTex = 1;
+      } catch (e) { console.warn('GLB tex decode failed:', e); }
+    }
     this.ready = true;
     return this;
   }
@@ -191,11 +228,13 @@ export class CarMesh {
             nx = M[0] * a + M[4] * b + M[8] * c; ny = M[1] * a + M[5] * b + M[9] * c; nz = M[2] * a + M[6] * b + M[10] * c;
             const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
           }
-          const o = nv*5, h = nv*10+6, b = nv*20+18;
+          const o = nv*7, h = nv*14+6, b = nv*28+18;
           V[o] = -px; V[o + 1] = py; V[o + 2] = pz;
           H[h] = Math.round(-nx*32767); H[h+1] = Math.round(ny*32767); H[h+2] = Math.round(nz*32767);
           bytes[b] = mi | (grp << 4);
           bytes[b+1] = C ? (C.bytes ? C.data[k*C.nc] : Math.round(C.data[k*C.nc]*255)) : 255;
+          V[o + 5] = pr.uv ? pr.uv.data[k * 2] : -1.0;
+          V[o + 6] = pr.uv ? pr.uv.data[k * 2 + 1] : -1.0;
           nv++;
         }
         const verre = TRANSP.has(pr.mat), coque = !roue && !grp && /^body_(shell|glass|trim)/.test(pc.name);
@@ -203,9 +242,9 @@ export class CarMesh {
           const a = base + pr.idx[k], b = base + pr.idx[k + 2], c = base + pr.idx[k + 1];
           let g = grp;
           if (coque) {
-            const cx = (V[a * 5] + V[b * 5] + V[c * 5]) / 3, cy = (V[a * 5 + 1] + V[b * 5 + 1] + V[c * 5 + 1]) / 3, cz = (V[a * 5 + 2] + V[b * 5 + 2] + V[c * 5 + 2]) / 3;
-            const nx = H[a*10+6] + H[b*10+6] + H[c*10+6];
-            const ny = H[a*10+7] + H[b*10+7] + H[c*10+7];
+            const cx = (V[a * 7] + V[b * 7] + V[c * 7]) / 3, cy = (V[a * 7 + 1] + V[b * 7 + 1] + V[c * 7 + 1]) / 3, cz = (V[a * 7 + 2] + V[b * 7 + 2] + V[c * 7 + 2]) / 3;
+            const nx = H[a*14+6] + H[b*14+6] + H[c*14+6];
+            const ny = H[a*14+7] + H[b*14+7] + H[c*14+7];
             g = groupeDansCoque(cx, cy, cz,nx/(32767*3),ny/(32767*3));
             if (verre && g < 7) g = 0;                     // seules les vitres de porte suivent leur pièce
           }
@@ -228,9 +267,10 @@ export class CarMesh {
     gl.bindVertexArray(this.va);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, bytes, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
-    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.SHORT, true, 20, 12);
-    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.UNSIGNED_BYTE, false, 20, 18);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.SHORT, true, 28, 12);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.UNSIGNED_BYTE, false, 28, 18);
+    gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 2, gl.FLOAT, false, 28, 20);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
@@ -252,7 +292,7 @@ export class CarMesh {
   drawOpaque(c, dm) {
     const gl = this.gl, pr = this.prog, P = this.partis(dm), W = this._roues;
     gl.bindVertexArray(this.va);
-    pr.set('uPass', 0); pr.set('uRoue', 0, 0, 0, 0); pr.set('uSpin', 0, 0);
+    gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.tex); pr.set('uTex', 6); pr.set('uHasTex', this.hasTex); pr.set('uPass', 0); pr.set('uRoue', 0, 0, 0, 0); pr.set('uSpin', 0, 0);
     for (let g = 0; g < NG; g++) if (!P[g] && this.opaque[g][1]) gl.drawElements(gl.TRIANGLES, this.opaque[g][1], gl.UNSIGNED_INT, this.opaque[g][0] * 4);
     for (const w of this.wheels) {
       if (W[w.rang]) continue;
@@ -265,7 +305,7 @@ export class CarMesh {
   drawGlass(dm) {
     const gl = this.gl, pr = this.prog, P = this.partis(dm);
     gl.bindVertexArray(this.va);
-    pr.set('uPass', 1); pr.set('uRoue', 0, 0, 0, 0); pr.set('uSpin', 0, 0);
+    gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.tex); pr.set('uTex', 6); pr.set('uHasTex', this.hasTex); pr.set('uPass', 1); pr.set('uRoue', 0, 0, 0, 0); pr.set('uSpin', 0, 0);
     for (let g = 0; g < NG; g++) if (!P[g] && this.verre[g][1]) gl.drawElements(gl.TRIANGLES, this.verre[g][1], gl.UNSIGNED_INT, this.verre[g][0] * 4);
   }
 
@@ -283,7 +323,7 @@ export class CarMesh {
     pr.set('uCarRot', R);
     pr.set('uCarPos', e.pos[0] - (R[0] * ctr[0] + R[3] * ctr[1] + R[6] * ctr[2]), e.pos[1] - (R[1] * ctr[0] + R[4] * ctr[1] + R[7] * ctr[2]), e.pos[2] - (R[2] * ctr[0] + R[5] * ctr[1] + R[8] * ctr[2]));
     detachedUniforms(pr,e.fold);
-    pr.set('uShadowOn', 0); pr.set('uPass', 0); pr.set('uSpin', 0, 0);
+    pr.set('uShadowOn', 0); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.tex); pr.set('uTex', 6); pr.set('uHasTex', this.hasTex); pr.set('uPass', 0); pr.set('uSpin', 0, 0);
     if (roue) pr.set('uRoue', roue.piv[0], roue.piv[1], roue.piv[2], 1); else pr.set('uRoue', 0, 0, 0, 0);
     gl.bindVertexArray(this.va);
     gl.drawElements(gl.TRIANGLES, plage[1], gl.UNSIGNED_INT, plage[0] * 4);

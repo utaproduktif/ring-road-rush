@@ -4,13 +4,13 @@ export const VEHICULES = [
   {
     id: 'brio', nom: 'HONDA BRIO RS', tag: 'HATCHBACK', plat: 'AB 1234 YK',
     glb: 'car/brio.glb', isBike: false, stripes: 0,
-    paint: [0.92, 0.68, 0.02], paint2: [0.92, 0.68, 0.02],
+    paint: [0.88, 0.90, 0.92], paint2: [0.88, 0.90, 0.92],
     vmax: 71, nitroMax: 85, acc: 18.5, latMul: 1.15, spdPct: 86, grpPct: 92,
     desc: 'Agile city hatchback — sharp cornering through Jombor & Jakal'
   },
   {
-    id: 'fortuner', nom: 'TOYOTA FORTUNER', tag: 'SUV AROGAN', plat: 'AB 1111 YK',
-    glb: 'car/fortuner.glb', isBike: false, stripes: 0,
+    id: 'fortuner', nom: 'AVANZA VELOZ', tag: 'MPV VELOZ', plat: 'AB 1111 YK',
+    glb: 'car/trf_avanza.glb', isBike: false, stripes: 0,
     paint: [0.03, 0.032, 0.038], paint2: [0.10, 0.11, 0.12],
     vmax: 73, nitroMax: 88, acc: 18.0, latMul: 1.04, spdPct: 90, grpPct: 86,
     desc: 'Heavy black ladder-frame SUV — king of the fast lane'

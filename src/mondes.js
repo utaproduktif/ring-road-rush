@@ -2319,7 +2319,7 @@ function buildUnderpassBlock(w, S0, nuit) {
             w.addBox(sc, sg * 7.56, u.depth + 0.95, 10.1, 0.24, 0.08, 5, [0.98, 0.78, 0.08], 0.2);
             // Ornate Javanese Batik terracotta & gold relief panels inside Underpass Kaliurang (Jakal)!
             if (u.batik) {
-              w.addBox(sc, sg * 7.56, u.depth + 2.25, 8.8, 1.45, 0.10, 6, [0.58, 0.28, 0.14], 0.4);
+              w.addBox(sc, sg * 7.56, u.depth + 2.10, 9.6, 1.85, 0.10, 6, [0.58, 0.28, 0.14], 0.4, -39, 0);
               w.addBox(sc, sg * 7.54, u.depth + 2.95, 8.4, 0.18, 0.10, 5, [0.95, 0.74, 0.22], 0.2);
               w.addBox(sc, sg * 7.54, u.depth + 2.25, 8.4, 0.14, 0.10, 5, [0.92, 0.68, 0.18], 0.2);
             }

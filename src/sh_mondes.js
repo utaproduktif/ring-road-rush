@@ -1897,109 +1897,21 @@ const STYLES_ENV_A = `
     float on = vPar.y > 0.0 ? step(fb, vPar.y) : 0.5 + 0.5 * sin(6.2832 * fb);
     alb = vec3(0.03);
     neonE = base * (0.12 + 5.0 * on);
-  } else if (style == 29) {
-    // Overhead Indonesian Ring Road green directional highway gantry sign
-    vec2 t = vec2(u - faceW * 0.5, y - H * 0.5);
-    float f = min(0.18, max(fw.x, fw.y) + 0.008);
-    float bw = faceW * 0.47, bh = H * 0.44;
-    float border = abs(min(bw - abs(t.x), bh - abs(t.y)));
-    float ink = 1.0 - smoothstep(0.0, f, border - 0.045);
-    // Horizontal crisp destination word blocks (top + middle rows)
-    float row1 = step(abs(t.y - H * 0.18), H * 0.095) * step(abs(t.x), faceW * 0.36);
-    float word1 = row1 * step(0.18, fract((t.x + faceW * 0.36) * 2.1 + vPar.y * 0.37)) * (1.0 - step(0.86, fract((t.x + faceW * 0.36) * 0.65)));
-    float row2 = step(abs(t.y + H * 0.04), H * 0.075) * step(abs(t.x), faceW * 0.30);
-    float word2 = row2 * step(0.22, fract((t.x + faceW * 0.30) * 2.6 + 0.3));
-    // Downward lane arrows along bottom of gantry
-    float ax1 = abs(t.x + faceW * 0.22), ax2 = abs(t.x - faceW * 0.22), axm = min(ax1, ax2);
-    float ay = t.y + H * 0.27;
-    float arrStem = step(axm, 0.08) * step(abs(ay - 0.08), 0.16);
-    float arrHead = step(axm, max(0.0, (ay + 0.16) * 0.95)) * step(-0.16, ay) * step(ay, 0.06);
-    ink = max(ink, max(max(word1, word2 * 0.85), max(arrStem, arrHead)));
-    alb = mix(vec3(0.014, 0.21, 0.082), vec3(0.95, 0.95, 0.90), ink);
-    neonE = alb * ${MONDE.nuit ? '0.62' : '0.22'};
-  } else if (style == 35) {
-    // INDOMARET signature horizontal tri-band fascia: Red bottom, Royal Blue middle, Golden Yellow top + glowing white wordmark!
-    float ny = clamp(y / max(H, 0.01), 0.0, 1.0);
-    vec3 cRed = vec3(0.82, 0.04, 0.05);
-    vec3 cBlue = vec3(0.015, 0.18, 0.62);
-    vec3 cYel = vec3(0.95, 0.72, 0.02);
-    vec3 band = ny < 0.28 ? cRed : (ny < 0.72 ? cBlue : cYel);
-    // Crisp thin white separator pinstripes between the 3 iconic Indomaret bands
-    float sep = step(abs(ny - 0.28), 0.025) + step(abs(ny - 0.72), 0.025);
-    band = mix(band, vec3(0.96, 0.96, 0.95), clamp(sep, 0.0, 1.0));
-    // Stylized bold INDOMARET white wordmark strip centered in the blue band
-    float nx = (u / max(faceW, 0.01)) * 2.0 - 1.0;
-    float inBox = step(abs(nx), 0.72) * step(abs(ny - 0.50), 0.14);
-    float cell = (nx + 0.72) / 1.44 * 9.0; // 9 letters: I-N-D-O-M-A-R-E-T
-    float cf = fract(cell), ci = floor(cell);
-    float ly = (ny - 0.36) / 0.28;
-    float barL = step(0.14, cf) * step(cf, 0.36);
-    float barR = step(0.64, cf) * step(cf, 0.86);
-    float barT = step(0.76, ly) * step(0.14, cf) * step(cf, 0.86);
-    float barM = step(0.42, ly) * step(ly, 0.58) * step(0.14, cf) * step(cf, 0.82);
-    float barB = step(ly, 0.24) * step(0.14, cf) * step(cf, 0.86);
-    float glyph = 0.0;
-    if (ci < 0.5) glyph = step(0.38, cf) * step(cf, 0.62); // I
-    else if (ci < 1.5) glyph = max(max(barL, barR), step(abs(cf - (1.0 - ly * 0.72 - 0.14)), 0.13)); // N
-    else if (ci < 2.5) glyph = max(max(barL, barR * step(0.15, ly) * step(ly, 0.85)), max(barT, barB)); // D
-    else if (ci < 3.5) glyph = max(max(barL, barR), max(barT, barB)); // O
-    else if (ci < 4.5) glyph = max(max(barL, barR), step(abs(cf - 0.5), 0.12) * step(0.35, ly)); // M
-    else if (ci < 5.5) glyph = max(max(barL, barR), max(barT, barM)); // A
-    else if (ci < 6.5) glyph = max(max(barL, barT), max(barM, barR * step(0.45, ly) + step(abs(cf - (0.35 + (0.5 - ly))), 0.13) * step(ly, 0.5))); // R
-    else if (ci < 7.5) glyph = max(max(barL, barT), max(barM, barB)); // E
-    else glyph = max(barT, step(0.38, cf) * step(cf, 0.62)); // T
-    float letter = inBox * clamp(glyph, 0.0, 1.0) * (1.0 - step(0.88, cf));
-    alb = mix(band, vec3(0.98, 0.98, 0.96), letter);
-    neonE = alb * ${MONDE.nuit ? '0.95' : '0.32'};
-  } else if (style == 36) {
-    // ALFAMART signature Crimson Red upper fascia + Golden Yellow & Deep Blue bottom bands + white wordmark!
-    float ny = clamp(y / max(H, 0.01), 0.0, 1.0);
-    vec3 band = ny < 0.16 ? vec3(0.02, 0.14, 0.54) : (ny < 0.30 ? vec3(0.96, 0.74, 0.02) : vec3(0.80, 0.03, 0.05));
-    float nx = (u / max(faceW, 0.01)) * 2.0 - 1.0;
-    float inBox = step(abs(nx), 0.68) * step(abs(ny - 0.64), 0.18);
-    float cell = (nx + 0.68) / 1.36 * 8.0; // A-L-F-A-M-A-R-T
-    float cf = fract(cell), ci = floor(cell);
-    float ly = (ny - 0.46) / 0.36;
-    float barL = step(0.14, cf) * step(cf, 0.36);
-    float barR = step(0.64, cf) * step(cf, 0.86);
-    float barT = step(0.76, ly) * step(0.14, cf) * step(cf, 0.86);
-    float barM = step(0.42, ly) * step(ly, 0.58) * step(0.14, cf) * step(cf, 0.82);
-    float barB = step(ly, 0.24) * step(0.14, cf) * step(cf, 0.86);
-    float glyph = (ci < 0.5 || abs(ci - 3.0) < 0.5 || abs(ci - 5.0) < 0.5) ? max(max(barL, barR), max(barT, barM))
-                : (ci < 1.5 ? max(barL, barB)
-                : (ci < 2.5 ? max(barL, max(barT, barM))
-                : (ci < 4.5 ? max(max(barL, barR), step(abs(cf - 0.5), 0.12) * step(0.35, ly))
-                : (ci < 6.5 ? max(max(barL, barT), max(barM, barR * step(0.45, ly)))
-                : max(barT, step(0.38, cf) * step(cf, 0.62))))));
-    float letter = inBox * clamp(glyph, 0.0, 1.0) * (1.0 - step(0.88, cf));
-    alb = mix(band, vec3(0.98, 0.98, 0.96), letter);
-    neonE = alb * ${MONDE.nuit ? '0.92' : '0.30'};
-  } else if (style == 37) {
-    // SPBU PERTAMINA bold Red canopy fascia with signature Blue & Green corner accents + white trim
-    float ny = clamp(y / max(H, 0.01), 0.0, 1.0);
-    float nx = u / max(faceW, 0.01);
-    vec3 band = vec3(0.82, 0.04, 0.05);
-    if (ny < 0.18) band = vec3(0.96, 0.96, 0.94);
-    else if (nx < 0.12) band = vec3(0.02, 0.34, 0.72);
-    else if (nx > 0.88) band = vec3(0.12, 0.62, 0.18);
-    float word = step(abs(nx - 0.5), 0.30) * step(abs(ny - 0.56), 0.16) * step(0.22, fract(nx * 24.0));
-    alb = mix(band, vec3(0.98, 0.98, 0.96), word);
-    neonE = alb * ${MONDE.nuit ? '0.95' : '0.28'};
-  } else if (style == 38) {
-    // UNDERPASS PORTAL HEADER: dark green illuminated sign + yellow-black diagonal hazard chevron bottom strip!
-    float ny = clamp(y / max(H, 0.01), 0.0, 1.0);
-    float nx = (u / max(faceW, 0.01)) * 2.0 - 1.0;
-    if (ny < 0.26) {
-      float chev = step(0.5, fract((u * 1.4 + y * 1.4)));
-      alb = mix(vec3(0.04, 0.04, 0.05), vec3(0.96, 0.76, 0.04), chev);
-      neonE = alb * ${MONDE.nuit ? '0.45' : '0.18'};
-    } else {
-      vec3 gbg = vec3(0.014, 0.22, 0.09);
-      float bord = step(0.92, abs(nx)) + step(0.90, ny) + step(ny, 0.31);
-      float text = step(abs(nx), 0.62) * step(abs(ny - 0.62), 0.13) * step(0.22, fract((nx + 0.62) * 14.0));
-      alb = mix(gbg, vec3(0.96, 0.96, 0.92), clamp(bord + text, 0.0, 1.0));
-      neonE = alb * ${MONDE.nuit ? '0.78' : '0.25'};
-    }
+  } else if (style == 29 || (style >= 35 && style <= 39)) {
+    vec2 tile = vec2(0.0, 0.0);
+    if (style == 29) {
+      float gi = mod(floor(vPar.y + 0.5), 3.0);
+      tile = vec2(gi, 1.0);
+    } else if (style == 35) tile = vec2(0.0, 0.0);
+    else if (style == 36) tile = vec2(1.0, 0.0);
+    else if (style == 37) tile = vec2(2.0, 0.0);
+    else if (style == 38) tile = vec2(3.0, 1.0);
+    else if (style == 39) tile = vec2(0.0, 2.0);
+    vec2 uvA = vec2(clamp(u / max(faceW, 0.01), 0.004, 0.996), clamp(1.0 - y / max(H, 0.01), 0.004, 0.996));
+    if (style == 39) uvA.x = fract(u / 2.6);
+    vec2 atlasUV = (tile + uvA) * 0.25;
+    alb = texture(uJogjaAtlas, atlasUV).rgb;
+    neonE = alb * ${MONDE.nuit ? '0.88' : '0.26'};
 `;
 // <<< ENV-A
 export function adapteBox(src) {
@@ -2046,7 +1958,7 @@ export function adapteBox(src) {
   if (iSize.w == 6.0 && iRoad.z == -29.0) {
     vSize.w = 29.0;
     vCol.rgb = ${ID==='aurore'?'vec3(0.02, 0.10, 0.28)':'vec3(0.015, 0.20, 0.085)'};
-  } else if (iSize.w == 6.0 && iRoad.z <= -34.5 && iRoad.z >= -38.5) {
+  } else if (iSize.w == 6.0 && iRoad.z <= -34.5 && iRoad.z >= -39.5) {
     vSize.w = -iRoad.z;
   }`, 'BOX_VS');
     t = rep(t,'gl_Position = uViewProj * vec4(wp, 1.0);',
@@ -2054,6 +1966,7 @@ export function adapteBox(src) {
     return t;
   }
   if (false) t = rep(t, 'if (iSize.w > 8.5) l.xz *= (1.0 - aPos.y);', 'if (iSize.w > 8.5 && (iSize.w < 11.5 || abs(iSize.w - 14.0) < 0.5)) l.xz *= (1.0 - aPos.y);\n  else if (abs(iSize.w - 12.0) < 0.5) l.xz *= 1.0 - 0.22 * aPos.y;      // MONDES : toits en pente, rochers un peu évasés', 'BOX_VS');
+  t = rep(t, 'uniform float uTime;\n', 'uniform float uTime;\nuniform sampler2D uJogjaAtlas;\n', 'BOX_FS');
   t = rep(t, 'float spec = 0.0;\n', 'float spec = 0.0;\n  vec3 neonE = vec3(0.0);      // MONDES\n', 'BOX_FS');
   const roche = ID === 'automne' ? ['0.6', 'mix(base, vec3(0.30, 0.32, 0.12), 0.5)', 'base', '0.0'] : ID === 'neige' ? ['0.5', 'vec3(0.82, 0.84, 0.90)', 'vec3(0.86, 0.88, 0.94)', '1.0'] : ID === 'brume' ? ['0.5', 'mix(base, vec3(0.06, 0.10, 0.04), 0.7)', 'base', '0.0'] : ID === 'alpes' ? ['0.55', 'mix(base, vec3(0.86, 0.88, 0.92), 0.45 * smoothstep(15.0, 30.0, vPos.y))', 'vec3(0.88, 0.90, 0.94)', '1.0'] : ID === 'canyon' ? ['0.38', 'base * vec3(1.1, 1.0, 0.85)', 'vec3(0.6, 0.55, 0.5)', '0.0'] : ['0.5', 'base', 'vec3(0.6)', '0.0'];
   // >>> ENV-A conteneurs du port : montants d'angle, longerons, grand logo peint sur un conteneur sur trois, coulures, poussière en bas

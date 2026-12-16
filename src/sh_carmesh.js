@@ -18,7 +18,8 @@ import { adapteCarMesh } from './sh_mondes.js';
 export const CARMESH_VS = HEAD + `
 layout(location = 0) in vec3 aPos;
 layout(location = 1) in vec3 aNrm;
-layout(location = 2) in vec2 aMg;      // matière + 16 × groupe, occlusion de 0 à 255
+layout(location = 2) in vec2 aMg;
+layout(location = 3) in vec2 aUV;      // matière + 16 × groupe, occlusion de 0 à 255
 uniform mat4 uViewProj;
 uniform vec3 uCarPos;
 uniform mat3 uCarRot;
@@ -41,6 +42,7 @@ ${FOLDS}
 out float vDmg;
 out vec3 vLocal;
 out vec3 vRest;
+out vec2 vUV;
 out vec3 vNrm;
 out vec3 vWorld;
 out vec2 vMg;
@@ -155,6 +157,7 @@ void main(){
   vLocal = p;
   // Pour une roue, aPos est déjà relatif au moyeu, avant rotation.
   vRest = aPos;
+  vUV = aUV;
   vNrm = n;
   vMg = vec2(aMg.x, aMg.y * (1.0/255.0));
   vWorld = uCarPos + uCarRot * p;
@@ -167,6 +170,10 @@ void main(){
 export const CARMESH_FS = adapteCarMesh(HEAD + COMMON + `
 in vec3 vLocal;
 in vec3 vRest;
+in vec2 vUV;
+uniform sampler2D uTex;
+uniform float uHasTex;
+uniform float uStrobe;
 in vec3 vNrm;
 in vec3 vWorld;
 in vec2 vMg;
@@ -305,7 +312,11 @@ void main(){
       float keyline = (1.-smoothstep(.004-aa,.004+aa,abs(lineY-.043+.015*slope)))*min(1.,.006/aa);
       coach = max(body,keyline)*smoothstep(.54,.91,abs(n.x))*(1.-smoothstep(.89,.96,abs(vRest.z)));
     }
-    vec3 alb = mix(uPaint, uPaint2, max(max(st, pin*.9),coach*.86));
+    float hasUV = step(0.5, uHasTex) * step(-0.001, vUV.x);
+    vec3 texP = hasUV > 0.5 ? texture(uTex, vUV).rgb : uPaint;
+    float allowSt = (1.0 - hasUV) * step(0.08, length(uPaint - uPaint2));
+    vec3 alb = mix(uPaint, uPaint2, allowSt * max(max(st, pin*.9), coach*.86));
+    if (hasUV > 0.5) alb = texP;
     float dust = (1.0-smoothstep(0.24, 0.62, vRest.y)) * (0.45 + 0.55 * vnoise(vec2(vRest.z * 5.0, vRest.y * 9.0))) * 0.40;
     alb = mix(alb, vec3(0.19, 0.16, 0.125), dust * 0.55);
     // Reflet clair de la couche de vernis, pigment plus dense face caméra.
@@ -393,8 +404,18 @@ void main(){
     vec3 e0 = envAt(R, 0.0);
     // >>> RÉALISME vitres teintées (on voyait l'habitacle comme sans vitre) ; reflet moins écrasé (avant : e0² / (e0 + 0.75), 60 % transmis)
     e0 = e0 / (1.0 + 0.22 * max(e0.r, max(e0.g, e0.b)));
-    col = e0 * Fg * 0.92 + SUN_E * sunSpec * vis * 0.6;
-    alpha = (1.0 - Fg) * (m < 2.5 ? 0.36 : 0.90);
+    if (m < 2.5) {
+      // Jet-black glossy automotive window tint (kaca film hitam glossy!)
+      col = vec3(0.008, 0.010, 0.014) * (sun + amb) + e0 * (0.06 + 0.55 * Fg) * 0.34 + SUN_E * sunSpec * vis * 0.55;
+    } else {
+      col = e0 * Fg * 0.92 + SUN_E * sunSpec * vis * 0.6 + vec3(0.95, 0.94, 0.88) * (0.25 + 3.2 * ${MONDE.nuit ? '1.0' : '0.0'});
+      if (uStrobe > 1.5 && uStrobe < 2.5) {
+        float cyc = fract(uTime * 0.58 + uCarRoad.x * 0.03);
+        float ng = step(cyc, 0.44) * step(0.45, fract(cyc * 7.2));
+        col += vec3(0.94, 0.98, 1.0) * (11.5 * ng);
+      }
+    }
+    alpha = (1.0 - Fg) * (m < 2.5 ? 0.06 : 0.85);
     // Fils chauffants sous le verre, sérigraphie en bord de lunette.
     if(m<2.5){
       bool rear=vRest.z<-.68&&abs(n.z)>.28;
@@ -462,7 +483,9 @@ void main(){
   } else if (m < 4.5) {
     // plastique et peinture noirs
     float F = 0.04 + 0.96 * pow(1.0 - ndv, 5.0);
-    col = vec3(0.013, 0.013, 0.014) * (sun + amb) + doux(envAt(R, 3.0), 0.3) * 0.30 * F * aoR + SUN_E * sunSpec * vis * 0.05;
+    float hasUVb = step(0.5, uHasTex) * step(-0.001, vUV.x);
+    vec3 blkBase = hasUVb > 0.5 ? texture(uTex, vUV).rgb : vec3(0.018, 0.018, 0.020);
+    col = blkBase * (sun + amb) + doux(envAt(R, 3.0), 0.3) * 0.30 * F * aoR + SUN_E * sunSpec * vis * 0.08;
     // Panneau arrière nervuré, avec un cabochon central émaillé.
     if (uRoue.w<.5 && vRest.z< -2.24 && ax<.711 && abs(vRest.y-.71)<.133) {
       vec2 cap = vec2(vRest.x,vRest.y-.715);
@@ -515,7 +538,16 @@ void main(){
     col = vec3(0.55, 0.19, 0.012) * (ambient(nW) + SUN_E * (0.25 + ndl * vis)) * 0.55 + doux(envAt(R, 0.0), 0.3) * (0.03 + 0.30 * pow(1.0 - ndv, 4.0)) + SUN_E * sunSpec * vis * 0.5;
   } else if (m < 8.5) {
     // bol de réflecteur
-    col = envAt(R, 2.0) * 0.72 * aoR + vec3(0.90, 0.84, 0.70) * 0.22 + SUN_E * sunSpec * vis * 0.3;
+    if (uStrobe > 0.5) {
+      vec3 sc0 = vec3(0.05, 0.45, 1.0);
+      float ph = fract(uTime * 3.8 + step(0.0, vRest.x) * 0.5);
+      if (uStrobe < 1.5) sc0 = vRest.x < 0.0 ? vec3(0.04, 0.42, 1.0) : vec3(1.0, 0.04, 0.08);
+      else if (uStrobe < 2.5) sc0 = vRest.x < 0.0 ? vec3(0.04, 0.46, 1.0) : vec3(0.96, 0.98, 1.0);
+      float pulse = smoothstep(0.58, 0.42, abs(ph - 0.5) * 2.0 - 0.15);
+      col = sc0 * (0.35 + 12.5 * pulse) + envAt(R, 1.0) * 0.25;
+    } else {
+      col = envAt(R, 2.0) * 0.72 * aoR + vec3(0.90, 0.84, 0.70) * 0.22 + SUN_E * sunSpec * vis * 0.3;
+    }
   } else if (m < 9.5) {
     // cuir fauve
     col = vec3(0.30, 0.165, 0.075) * (sun + amb) + envAt(R, 4.0) * 0.045 * pow(1.0 - ndv, 3.0) * aoR;
@@ -523,7 +555,9 @@ void main(){
     col = vec3(0.028, 0.026, 0.025) * (sun + amb);
   } else if (m < 11.5) {
     // alliage des jantes
-    col = vec3(0.34, 0.34, 0.35) * (sun + amb) * 0.55 + doux(envAt(R, 2.0), 0.2) * 0.55 * aoR + SUN_E * sunSpec * vis * 0.45;
+    float hasUVw = step(0.5, uHasTex) * step(-0.001, vUV.x);
+    vec3 wmBase = hasUVw > 0.5 ? texture(uTex, vUV).rgb : vec3(0.38, 0.39, 0.41);
+    col = wmBase * (sun + amb) * 0.72 + doux(envAt(R, 2.0), 0.2) * 0.55 * aoR + SUN_E * sunSpec * vis * 0.45;
     if (uRoue.w>.5 && uQ>.5) {
       float rr=length(vRest.yz);
       float turned=cos(rr*917.)*(1.-smoothstep(.002,.008,gPx));

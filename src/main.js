@@ -21,6 +21,7 @@ import { visible, visibleTrees, reflectedBoxes, REFLECTION_MARGIN } from './visi
 import { Sound } from './audio.js';
 // >>> MAILLAGE
 import { CarMesh } from './carmesh.js';
+import { TrafficMeshes } from './traffic_mesh.js';
 // <<< MAILLAGE
 // >>> POINTS
 import { Score } from './score.js';
@@ -219,6 +220,25 @@ const sunlight=new Sunlight(gl,isTouch);
 casse.scenery = scenery;
 const sceneryReady = scenery.load().catch(e=>console.warn(e.message));
 const heroMesh = new CarMesh(gl, isTouch ? 512 : 1024);
+const trafficMeshes = MONDE.ring ? new TrafficMeshes(gl, heroMesh.prog) : null;
+const jogjaAtlas = (() => {
+  const tx = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tx);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255,255,255,255]));
+  if (MONDE.ring) {
+    const im = new Image();
+    im.onload = () => {
+      gl.bindTexture(gl.TEXTURE_2D, tx);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, im);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    };
+    im.src = 'titre/jogja_atlas.jpg';
+  }
+  return tx;
+})();
 const meshReady = Q.get('mesh') === '0' ? null : heroMesh.load(VEH.glb).then(() => { window.__mesh = heroMesh.tris; }).catch(e => console.warn(String(e)));
 const pietons = new Pietons3d(gl, isTouch && !QUAL && !CAP);
 const peopleReady = Q.get('pietons') === '0' ? null : pietons.load().catch(e => console.warn(String(e)));
@@ -814,7 +834,7 @@ function drawHeroMesh(c, pass) {
   pr.set('uCarRot', carMatrix(c.heading, c.roll, c.pitch, carRot));
   /* >>> CASSE la voiture suit le sol */ if (c.y) pr.set('uCarPos', b.x + Math.cos(b.th) * c.d - ox, c.y, b.z - Math.sin(b.th) * c.d - oz); /* <<< CASSE */
   pr.set('uCarRoad', c.s, c.d, c.th, c.wheel % (Math.PI * 2));
-  pr.set('uCarState', c.brake, c.steer, c.v, 1);
+  pr.set('uCarState', c.brake, c.steer, c.v, 1); pr.set('uStrobe', 0);
   pr.set('uPaint', c.paint); pr.set('uPaint2', c.paint2);
   pr.set('uShadowOn', heroMesh.shOk && OMBRE_PROPRE ? 1 : 0); pr.set('uShadowMat', heroMesh.shMat); pr.set('uShadow', 4);
   gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, heroMesh.shTex);
@@ -985,6 +1005,7 @@ function setCommon(pr) {
   if (pr.has('uStrike')) pr.set('uStrike', strike);
   if (pr.has('uTail')) pr.set('uTail', tail);
   if (trafficLights && pr.has('uRoadSpill')) pr.set('uRoadSpill',trafficLights);
+  if (pr.has('uJogjaAtlas')) pr.set('uJogjaAtlas', 7);
   pr.set('uFeux', feux);       // CARREFOUR
   pr.set('uQ', QUAL);          // RÉALISME
   /* >>> CASSE hauteur de la voiture (ombre hors chaussée), trous des façades */ casse.communs(pr); /* <<< CASSE */
@@ -1160,7 +1181,9 @@ function dessinerEngins() {
   const pr = P.engin, ox = world.origin.x, oz = world.origin.z;
   setCommon(pr);
   pr.set('uEnv', 2); pr.set('uEnvOn', ENV.on ? 1 : 0); pr.set('uPhares', PHARES);
+  const meshEngs = [];
   for (const e of engList) {
+    if (trafficMeshes && !e.body && trafficMeshes.get(e.type)) { meshEngs.push(e); continue; }
     const E = ENGINS[e.type], X = e.body;
     pr.set('uType', NUM[e.type]); pr.set('uTir', e.tir);
     pr.set('uBoxC', 0, E.hy * 0.5 + 0.08, (E.z0 + E.z1) * 0.5); pr.set('uBoxH', E.hx + 0.34, E.hy * 0.5 + 0.14, (E.z1 - E.z0) * 0.5 + 0.12);      // DÉTAILS : 12 cm de plus en haut (avertisseurs, gyrophare)
@@ -1191,6 +1214,35 @@ function dessinerEngins() {
     } else { pr.set('uDmgOn', 0); pr.set('uVitre', 0); }
     cagePose(pr, X || null);      // CAGE engins : cage et échelle de la caisse, remis à zéro pour un engin intact
     gl.drawElements(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0);
+  }
+  // Real Textured 3D Indonesian Traffic Meshes (Polisi Patwal, Alphard VIP, Fortuner Ngedim, Avanza/Calya, Trans Jogja Jetbus, L300 Mobil Box!)
+  if (meshEngs.length) {
+    const mpr = heroMesh.prog;
+    setCommon(mpr);
+    mpr.set('uEnv', 2); mpr.set('uEnvOn', ENV.on ? 1 : 0);
+    mpr.set('uShadowOn', 0); mpr.set('uDmgOn', 0); mpr.set('uVitre', 0);
+    mpr.set('uTime', time);
+    gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+    for (const e of meshEngs) {
+      const m = trafficMeshes.get(e.type);
+      const b = world.road.at(e.s, tA);
+      const ex = b.x + Math.cos(b.th) * e.d - ox, ey = world.sol(e.s, e.d), ez = b.z - Math.sin(b.th) * e.d - oz;
+      if (!visible(VIEW, ex, ey, ez, 7.5)) continue;
+      const ep = (MX && MX.roadSlope) ? Math.atan(MX.roadSlope(e.s)) * (e.dir || 1) : 0;
+      const stMode = e.type === 'polisi' ? 1 : (e.type === 'fortuner' ? 2 : (e.type === 'alphard' && e.escort ? 3 : 0));
+      mpr.set('uCarPos', ex, ey, ez);
+      mpr.set('uCarRot', carMatrix(e.heading, 0, ep, eRot2));
+      mpr.set('uCarRoad', e.s, e.d, b.th, e.wheel % (Math.PI * 2));
+      mpr.set('uCarState', e.brake || 0, 0, e.v, 0);
+      mpr.set('uStrobe', stMode);
+      mpr.set('uPaint', e.c1[0], e.c1[1], e.c1[2]);
+      mpr.set('uPaint2', e.c1[0], e.c1[1], e.c1[2]);
+      m.drawOpaque({ wheel: e.wheel, steer: 0 }, null);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.SRC_ALPHA); gl.depthMask(false);
+      m.drawGlass(null);
+      gl.depthMask(true); gl.disable(gl.BLEND);
+    }
+    mpr.set('uStrobe', 0);
   }
 }
 // <<< ENGINS
@@ -1305,7 +1357,7 @@ function render() {
   gatherCars();
   gatherLights(ox,oz);
   sunlight.refresh(scenery,cam.pos,sceneryVersion);
-  tex(9, relief.texture); tex(8, grain.texture); tex(0, noiseTex); tex(1, palmTex);
+  tex(9, relief.texture); tex(8, grain.texture); tex(7, jogjaAtlas); tex(0, noiseTex); tex(1, palmTex);
   put(inst.carbox.ib, carBoxes, nCarBox * 16);
   put(inst.carboxAll.ib, carBoxesAll, nCarBoxAll * 16);
   // >>> MAILLAGE la voiture vue du soleil, pour ses ombres propres
@@ -1740,6 +1792,7 @@ window.game.sound = sound;
 window.game.pietons = pietons;
 // <<< CRASH
 window.game.casse = casse;
+window.game.trafficReady = trafficMeshes ? trafficMeshes.ready : Promise.resolve();
 window.game.teleport = (s, d = 1.95, v = 26) => { world.p.s = s; world.p.d = d; world.p.v = v; world.build(time); uploadWorld('tout'); casse.y = casse.sol0 = casse.camY = world.sol(s, d); };       // CASSE
 window.game.demo = demo; window.game.newRace = newRace;         // DÉMO
 if (CAP) {
