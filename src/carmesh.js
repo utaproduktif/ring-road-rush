@@ -92,12 +92,12 @@ function getWhiteTex(gl) {
   return _whiteTex;
 }
 export class CarMesh {
-  constructor(gl, shadowSize = 1024) {
+  constructor(gl, shadowSize = 1024, sharedProg = null) {
     this.gl = gl;
     this.ready = false;
-    this.prog = new Program(gl, CARMESH_VS, CARMESH_FS, 'voiture-maillage');
+    this.prog = sharedProg || new Program(gl, CARMESH_VS, CARMESH_FS, 'voiture-maillage');
     this.wheels = [];
-    this.tris = 0;
+    this.tris = 0; this.tex = getWhiteTex(gl); this.hasTex = 0;
     // carte d'ombre : la voiture seule, vue du soleil, dans son propre repère
     this.progOmbre = new Program(gl, CARMESH_VS, CARMESH_DEPTH_FS, 'voiture-ombre');
     this.shN = shadowSize;
@@ -203,7 +203,7 @@ export class CarMesh {
     // normale sur 3 entiers signés normalisés, groupe/matière et occlusion.
     // Les trois vues se partagent la mémoire. Conserver toutes les positions.
     if (MATS.length > 16 || NG > 16) throw Error('trop de matières ou pièces du coupé');
-    const bytes = new Uint8Array(nV * 20);
+    const bytes = new Uint8Array(nV * 28);
     const V = new Float32Array(bytes.buffer), H = new Int16Array(bytes.buffer);
     const lots = { opaque: Array.from({ length: NG }, () => []), verre: Array.from({ length: NG }, () => []), roues: [] };
     let nv = 0;

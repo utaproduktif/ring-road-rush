@@ -326,7 +326,8 @@ void main(){
     vec3 dif = alb * (sun + amb) * (0.72 + 0.28 * ndv);
     // Le vernis renvoie un lobe net. La base métallisée garde un reflet
     // teinté plus large, sans double échantillonnage sur le profil tactile.
-    float rough = min(1.0, dust + vDmg*0.76);
+    float isTire = hasUV * (1.0 - smoothstep(0.28, 0.44, vRest.y)) * (1.0 - smoothstep(0.06, 0.16, max(alb.r, max(alb.g, alb.b))));
+    float rough = min(1.0, max(dust + vDmg*0.76, isTire * 0.92));
     vec3 e1 = doux(envAt(R, 0.22 + rough*2.0), 0.17);
     vec3 e2 = uQ > 0.5 ? doux(envAt(R, 2.85), 0.35) : e1;
     float rim = pow(1.0-ndv, 2.0);
@@ -346,7 +347,7 @@ void main(){
     col+=(e2*.32+vec3(.075,.059,.052))*rollLine*(1.-rough)*aoR;
     col += streetCoat(R,nW,ndv,vWorld.y)*aoR*(1.-.53*rough);
     // Le galbe des ailes au-dessus des roues prend un petit filet du ciel.
-    if (ax>.82 && vRest.y<.845) {
+    if (hasUV < 0.5 && ax>.82 && vRest.y<.845) {
       float arch = length(vec2(vRest.z-(vRest.z>0.?1.4:-1.38),vRest.y-.345));
       float curve = 1.-smoothstep(.003,.025+aa,abs(arch-.418));
       col += curve*(.48+.52*nW.y)*smoothstep(.51,.93,abs(n.x))*
@@ -361,7 +362,7 @@ void main(){
     float edgeHood=max(bp.x-.742,abs(bp.z-1.491)-.643);
     float cut=abs(n.x)>.54&&bp.x>.8?abs(edgeSide):
       (n.y>.46&&bp.y>.8?min(abs(edgeDeck),abs(edgeHood)):1.);
-    float cov=min(1.,.005/(.001+gPx));
+    float cov=min(1.,.005/(.001+gPx))*(1.0-hasUV);
     float seam=(1.-smoothstep(.001,.004+aa,cut))*cov;
     float bevel=(1.-smoothstep(.001,.004+aa,abs(cut-.007)))*cov;
     col=mix(col,vec3(.004)*amb,seam*.91);
@@ -391,6 +392,21 @@ void main(){
     col = mix(col,vec3(.11,.105,.096)*(sun+amb),ridge*.65);
     nu += min(e1,vec3(1.25))*ridge*.39;
     col = mix(col, nu * 1.25, eclat * 0.8);
+    }
+    if (hasUV > 0.5) {
+      // Smooth radial LED brake/taillight glow on both rear taillight lenses
+      if (vRest.z < -1.55) {
+        vec2 tl = (vec2(abs(vRest.x), vRest.y) - vec2(0.72, 0.76)) / vec2(0.18, 0.11);
+        float lens = exp(-dot(tl, tl) * 2.2) * smoothstep(-1.55, -1.75, vRest.z);
+        float redMask = smoothstep(0.12, 0.35, texP.r);
+        col += vec3(1.0, 0.04, 0.01) * lens * redMask * (0.28 + 2.4 * uCarState.x + 0.85 * ${MONDE.nuit ? '1.0' : '0.0'});
+      }
+      // Subtle LED headlight glow at front bright pixels
+      if (vRest.z > 1.50 && vRest.y > 0.42 && vRest.y < 0.98 && abs(vRest.x) > 0.36) {
+        float lumH = dot(texP, vec3(0.3, 0.59, 0.11));
+        float headMask = smoothstep(0.55, 0.82, lumH) * (1.0 - smoothstep(0.15, 0.35, texP.r - texP.b));
+        col += vec3(0.95, 0.97, 1.0) * headMask * (0.35 + 2.4 * ${MONDE.nuit ? '1.0' : '0.0'});
+      }
     }
     if (uDmgOn > 0.5) col = paintTransfer(col,vRest,sun+amb,e2);
   } else if (m < 1.5) {

@@ -1220,7 +1220,7 @@ function dessinerEngins() {
     const mpr = heroMesh.prog;
     setCommon(mpr);
     mpr.set('uEnv', 2); mpr.set('uEnvOn', ENV.on ? 1 : 0);
-    mpr.set('uShadowOn', 0); mpr.set('uDmgOn', 0); mpr.set('uVitre', 0);
+    mpr.set('uShadowOn', 0); mpr.set('uShadow', 4); mpr.set('uDmgOn', 0); mpr.set('uVitre', 0);
     mpr.set('uTime', time);
     gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
     for (const e of meshEngs) {
