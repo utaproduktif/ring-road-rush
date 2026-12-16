@@ -338,7 +338,7 @@ export class Casse {
     }
     if (!c.on) {
       // mode normal : rien ne change sur la chaussée ; si l'on a quitté le mode crash loin dehors, on revient doucement
-      if (Math.abs(p.d) < 6.6) { this.y = 0; this.vy = 0; this.air = false; this.pitch = this.roll = 0; this.hors = 0; this.ombre = 0; this.surf = 0; this.gPrev = 0; this.sPrev = p.s; this.dPrev = p.d; return; }
+      if (Math.abs(p.d) < 6.6) { const g0 = this.sol(p.s, p.d), gF = this.sol(p.s + 2.0, p.d), gR = this.sol(p.s - 2.0, p.d); this.y = g0; this.vy = 0; this.air = false; this.pitch = Math.atan((gF - gR) * 0.25); this.roll = 0; this.hors = 0; this.ombre = 0; this.surf = 0; this.gPrev = g0; this.sol0 = g0; this.sPrev = p.s; this.dPrev = p.d; return; }
       p.d += clamp((p.d > 0 ? 6.4 : -6.4) - p.d, -6 * dt, 6 * dt);
     }
     const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw);
@@ -1337,7 +1337,7 @@ export class Casse {
     const w = this.world, p = w.p, c = this.crash;
     this.time = time;
     if (this.secousse > 0) { if (cam && !c.cam.on) cam.shake = Math.max(cam.shake, this.secousse); this.secousse = 0; }
-    this.camY += ((c.playerDyn ? 0 : this.air ? this.sol0 : this.y) - this.camY) * (1 - Math.exp(-dtReel * 5));
+    this.camY += ((c.playerDyn ? 0 : this.air ? this.sol0 : this.y) - this.camY) * (1 - Math.exp(-dtReel * 12));
     if (!c.playerDyn && this.y < this.sol0 - this.enlise - 0.02) this.stats.sousSol++;
     if (!c.playerDyn) this.gerbes(dt);
     this.stepChus(dt); this.stepMorceaux(dt); this.stepGrains(dt);

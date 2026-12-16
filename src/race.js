@@ -1,5 +1,5 @@
-// Ring Road Rush — Mode Balap 3 Lap Sirkuit Ring Road Yogyakarta + Minimap Real-Time + Nitro Gaspol!
-import { RING_LEN, RING_SIMPANG, RING_MAP_PTS, ringMod, ringSector, ringToMap } from './jogja_ring.js';
+// Ring Road Rush — Race Mode 3 Lap Sirkuit Ring Road Yogyakarta + Minimap Real-Time + Nitro Gaspol!
+import { RING_LEN, RING_SIMPANG, RING_MAP_PTS, ringMod, ringSector, ringToMap, ringElev } from './jogja_ring.js';
 import { MONDE, allerMonde } from './monde.js';
 import { VEH, VEHICULES, pilihKendaraan } from './vehicule.js';
 import { engin } from './engins.js';
@@ -15,9 +15,9 @@ const RIVAL_DEFS = [
 ];
 
 const UNDERPASS_LABELS = [
-  { s0: 185, s1: 285, label: 'TEROWONGAN UNDERPASS JOMBOR', sub: 'RING ROAD UTARA · GASPOL!' },
+  { s0: 185, s1: 285, label: 'TEROWONGAN UNDERPASS JOMBOR', sub: 'RING ROAD UTARA · GO!' },
   { s0: 655, s1: 795, label: 'UNDERPASS JAKAL · KENTUNGAN', sub: 'JL. KALIURANG · RING ROAD UTARA' },
-  { s0: 5015, s1: 5125, label: 'UNDERPASS DEMAK IJO', sub: 'MENUJU GUNUNG MERAPI · JOMBOR' },
+  { s0: 5015, s1: 5125, label: 'DEMAK IJO UNDERPASS', sub: 'MENUJU GUNUNG MERAPI · JOMBOR' },
 ];
 
 function fmtTime(sec) {
@@ -160,10 +160,10 @@ export class Race {
           <canvas id="rrr-map" width="304" height="304"></canvas>
         </div>
         <div class="rrr-pills">
-          <button class="rrr-pill accent" id="rrr-btn-veh" title="Ganti Kendaraan (B)">${VEH.isBike ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17" r="3"/><circle cx="18.5" cy="17" r="3"/><path d="M5.5 17L10 10h5l3.5 7M12 10l2-4h3"/></svg>' : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14v-5l-2-5H7l-2 5v5z"/><circle cx="7.5" cy="17.5" r="2"/><circle cx="16.5" cy="17.5" r="2"/></svg>'} ${VEH.nom}</button>
+          <button class="rrr-pill accent" id="rrr-btn-veh" title="Switch Vehicle (B)">${VEH.isBike ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17" r="3"/><circle cx="18.5" cy="17" r="3"/><path d="M5.5 17L10 10h5l3.5 7M12 10l2-4h3"/></svg>' : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14v-5l-2-5H7l-2 5v5z"/><circle cx="7.5" cy="17.5" r="2"/><circle cx="16.5" cy="17.5" r="2"/></svg>'} ${VEH.nom}</button>
           <button class="rrr-pill" id="rrr-btn-time" title="Ganti Sore/Malam (Tab)">${nextWorldLbl}</button>
           <button class="rrr-pill" id="rrr-btn-mode">${this.mode ? '<svg style="vertical-align:-2px;margin-right:4px" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 20L9 4m11 16L15 4m-3 2v3m0 4v3m0 3v1"/></svg> Bebas' : '<svg style="vertical-align:-2px;margin-right:4px" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M4 21V4m0 0h14l-2.5 5L18 14H4"/></svg> Balap'}</button>
-          <button class="rrr-pill" id="rrr-btn-touch" title="Tombol Layar Sentuh Mobile"><svg style="vertical-align:-2px;margin-right:3px" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="2" width="12" height="20" rx="2"/><circle cx="12" cy="18" r="1"/></svg> Touch</button>
+          <button class="rrr-pill" id="rrr-btn-touch" title="Touch Controls Mobile"><svg style="vertical-align:-2px;margin-right:3px" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="2" width="12" height="20" rx="2"/><circle cx="12" cy="18" r="1"/></svg> Touch</button>
           <button class="rrr-pill" id="rrr-btn-home" title="Menu Utama">Menu</button>
         </div>
       </div>
@@ -189,7 +189,7 @@ export class Race {
           <div class="rrr-pod-rank" id="rrr-pod-rank">FINISH · RING ROAD YOGYAKARTA</div>
           <div class="rrr-pod-title" id="rrr-pod-title">JUARA 1! RAJA RING ROAD</div>
           <div class="rrr-pod-stats">
-            <div class="rrr-stat"><b id="rrr-st-time">00:00</b><small>Total Waktu</small></div>
+            <div class="rrr-stat"><b id="rrr-st-time">00:00</b><small>TOTAL TIME</small></div>
             <div class="rrr-stat"><b id="rrr-st-best">00:00</b><small>Best Lap</small></div>
             <div class="rrr-stat"><b id="rrr-st-spd">0</b><small>Top KM/H</small></div>
           </div>
@@ -250,7 +250,7 @@ export class Race {
     nBtn.addEventListener('pointerup', e => { e.stopPropagation(); this.touchNitro = false; });
     nBtn.addEventListener('pointercancel', () => { this.touchNitro = false; });
 
-    // Multi-touch Mobile Arcade Buttons (◀ ▶ Kiri/Kanan + GAS + REM/NGEPOT + <svg style="vertical-align:-2px;margin-right:3px" width="13" height="13" viewBox="0 0 24 24" fill="#ff922b" stroke="#ffd43b" stroke-width="1.5"><path d="M12 2c3 4 6 7 6 11a6 6 0 1 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3-1-3 0-5 1-7z"/></svg> GASPOL + AUTO-GAS)
+    // Multi-touch Mobile Arcade Buttons (◀ ▶ Kiri/Kanan + GAS + BRAKE/NGEPOT + <svg style="vertical-align:-2px;margin-right:3px" width="13" height="13" viewBox="0 0 24 24" fill="#ff922b" stroke="#ffd43b" stroke-width="1.5"><path d="M12 2c3 4 6 7 6 11a6 6 0 1 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3-1-3 0-5 1-7z"/></svg> GASPOL + AUTO-GAS)
     const touchEl = document.createElement('div');
     touchEl.id = 'rrr-touch';
     touchEl.innerHTML = `
@@ -264,7 +264,7 @@ export class Race {
           <button type="button" class="rrr-tbtn nitro" id="rrr-t-n"><span><svg style="vertical-align:-2px;margin-right:3px" width="13" height="13" viewBox="0 0 24 24" fill="#ff922b" stroke="#ffd43b" stroke-width="1.5"><path d="M12 2c3 4 6 7 6 11a6 6 0 1 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3-1-3 0-5 1-7z"/></svg></span><small>GASPOL</small></button>
         </div>
         <div class="rrr-t-pedals">
-          <button type="button" class="rrr-tbtn brake" id="rrr-t-b"><span>■</span><small>REM</small></button>
+          <button type="button" class="rrr-tbtn brake" id="rrr-t-b"><span>■</span><small>BRAKE</small></button>
           <button type="button" class="rrr-tbtn gas" id="rrr-t-g"><span>▲</span><small>GAS</small></button>
         </div>
       </div>
@@ -404,7 +404,7 @@ export class Race {
         this.phase = 'racing';
         this.raceTime = 0;
         this.lapStartT = 0;
-        this.showToast('GASPOL!! PUTARI RING ROAD JOGJA!', 2.6);
+        this.showToast('GO! FULL THROTTLE!', 2.6);
       }
       return;
     }
@@ -434,7 +434,7 @@ export class Race {
           this._nearSet.add(c);
           this.nearMisses++;
           this.nitro = Math.min(100, this.nitro + 14);
-          this.showToast(`NYEREMPET! +14% NITRO`, 1.4);
+          this.showToast(`NYEBRAKEPET! +14% NITRO`, 1.4);
         }
       }
     }
@@ -502,7 +502,7 @@ export class Race {
         } else if (this.lap === this.totalLaps) {
           this.showToast(`<svg style="vertical-align:-2px;margin-right:3px" width="13" height="13" viewBox="0 0 24 24" fill="#ff922b" stroke="#ffd43b" stroke-width="1.5"><path d="M12 2c3 4 6 7 6 11a6 6 0 1 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3-1-3 0-5 1-7z"/></svg> LAP TERAKHIR (${this.lap}/${this.totalLaps})! GASPOL KE JOMBOR!`, 3.2);
         } else {
-          this.showToast(`<svg style="vertical-align:-2px;margin-right:4px" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M4 21V4m0 0h14l-2.5 5L18 14H4"/></svg> LAP ${this.lap} / ${this.totalLaps} · WAKTU ${fmtTime(lapDur)}`, 2.8);
+          this.showToast(`<svg style="vertical-align:-2px;margin-right:4px" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M4 21V4m0 0h14l-2.5 5L18 14H4"/></svg> LAP ${this.lap} / ${this.totalLaps} · TIME ${fmtTime(lapDur)}`, 2.8);
         }
       }
     }
@@ -553,11 +553,11 @@ export class Race {
     if (this.elCount) {
       if (this.phase === 'countdown') {
         const n = Math.ceil(this.countdown);
-        this.elCount.textContent = n > 0 ? String(n) : 'GASPOL!';
+        this.elCount.textContent = n > 0 ? String(n) : 'GO!';
         this.elCount.classList.add('on');
         this.elCount.classList.toggle('go', n <= 0);
       } else if (this.phase === 'racing' && this.raceTime < 0.85) {
-        this.elCount.textContent = 'GASPOL!';
+        this.elCount.textContent = 'GO!';
         this.elCount.classList.add('on', 'go');
       } else {
         this.elCount.classList.remove('on', 'go');
@@ -596,7 +596,11 @@ export class Race {
         this._lastSecIdx = sec.idx;
       }
       if (this.elSecName) this.elSecName.textContent = `${sec.cur.name} → ${sec.next.short} (${Math.round(sec.distNext)}m)`;
-      if (this.elSecRoad) this.elSecRoad.textContent = sec.cur.road;
+      if (this.elSecRoad) {
+        const elv = ringElev(p.s);
+        if (elv.u) { if (this.elSecName) this.elSecName.textContent = elv.u.label; this.elSecRoad.textContent = elv.inTunnel ? 'SUNKEN TUNNEL · -5M BELOW STREET' : 'UNDERPASS RAMP · RING ROAD'; }
+        else { this.elSecRoad.textContent = sec.cur.road; }
+      }
     }
 
     // Draw Live Ring Road Yogyakarta Minimap!

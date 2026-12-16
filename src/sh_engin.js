@@ -22,7 +22,7 @@ const GLYPHES = {
 const CLES = Object.keys(GLYPHES);
 const bits = rows => rows.reduce((v,row,i) => v | (row << (5*i)),0);
 // indices des mots (voir sh_engin : texte(q, mot, h))
-export const MOTS = ['TRANS JOGJA', 'JOGJA CARGO', 'PANTURA EX', 'SINAR JAYA', 'ANGKOT DIY', 'TRANS JOGJA', 'PERTAMINA', 'DAMKAR DIY', 'JALUR 1A', 'JALUR 2B', 'PEMADAM', 'BBM JOGJA', 'BAKPIA 25', 'KARYA JAYA', 'DIY'];
+export const MOTS = ['TRANS JOGJA', 'JNE CARGO', 'J&T EXPRES', 'SINAR JAYA', 'EFISIENSI', 'POLISI', 'PERTAMINA', 'DAMKAR DIY', 'JALUR 1A', 'JALUR 2B', 'PATWAL', 'LOGISTIK', 'BAKPIA 25', 'INDOMARET', 'EKSPEDISI'];
 const NMAX = 12;
 const GL_SRC = `const ivec2 GLY[${CLES.length}] = ivec2[${CLES.length}](${CLES.map(k => 'ivec2('+bits(GLYPHES[k].slice(0,4))+','+bits(GLYPHES[k].slice(4))+')').join(', ')});
 const int MOT[${MOTS.length * NMAX}] = int[${MOTS.length * NMAX}](${MOTS.map(w => [...w.padEnd(NMAX, ' ')].map(ch => Math.max(0, CLES.indexOf(ch))).join(', ')).join(', ')});
@@ -367,7 +367,7 @@ float map(vec3 p){
     U(sdCap(vec3(ax, p.yz), vec3(0.15, 0.88, -0.14), vec3(0.20, 0.56, 0.04), 0.068), 6.0);
     U(length(p - vec3(0.0, 1.42, 0.12)) - 0.155, 0.0);                                 // helm
     U(sdB(p, vec3(0.0, 1.41, 0.25), vec3(0.10, 0.05, 0.04), 0.02), 2.0);               // visor kaca helm
-  } else {
+  } else if (t < 12.5) {
     // MOTOR MATIC OJOL INDONESIA : Skutik Vario/Beat + Pengendara Jaket & Helm Hijau Ojol + Box Belakang!
     U(sdB(p, vec3(0.0, 0.36, 0.02), vec3(0.20, 0.08, 0.52), 0.03), 6.0);               // dek rata skutik
     U(sdB(p, vec3(0.0, 0.72, 0.52), vec3(0.21, 0.30, 0.16), 0.05), 6.0);               // tameng depan
@@ -387,6 +387,66 @@ float map(vec3 p){
     U(sdCap(vec3(ax, p.yz), vec3(0.15, 0.90, -0.12), vec3(0.16, 0.56, 0.16), 0.068), 6.0); // celana gelap
     U(length(p - vec3(0.0, 1.54, -0.02)) - 0.155, 0.0);                                // helm hijau Ojol
     U(sdB(p, vec3(0.0, 1.53, 0.12), vec3(0.10, 0.055, 0.04), 0.02), 2.0);              // visor helm
+  } else if (t < 13.5) {
+    // 13: INDONESIAN POLISI PATWAL (SATLANTAS): white cruiser + navy hood/roof + rooftop blue/red LED strobe lightbar!
+    U(sdB(p, vec3(0.0, 0.66, 0.0), vec3(0.92, 0.34, 2.26), 0.12), 0.0);                // sculpted white lower body
+    U(sdB(p, vec3(0.0, 1.18, -0.18), vec3(0.78, 0.28, 1.12), 0.12), 1.0);              // navy-blue upper cabin roof
+    U(sdB(p, vec3(0.0, 1.15, -0.18), vec3(0.81, 0.20, 0.96), 0.06), 2.0);              // tinted wrap-around glass
+    U(sdB(p, vec3(0.0, 0.40, 2.28), vec3(0.88, 0.14, 0.08), 0.04), 6.0);               // front bumper & grille
+    U(sdB(p, vec3(0.0, 0.40, -2.28), vec3(0.88, 0.14, 0.08), 0.04), 6.0);              // rear bumper
+    U(sdB(vec3(ax, p.yz), vec3(0.66, 0.72, 2.26), vec3(0.19, 0.08, 0.05), 0.02), 7.0); // LED headlights
+    U(sdB(vec3(ax, p.yz), vec3(0.68, 0.76, -2.26), vec3(0.20, 0.08, 0.05), 0.02), 8.0);// LED taillights
+    // Full-width rooftop Police LED Strobe Lightbar (m=10.0) + front grille strobe pods!
+    U(sdB(p, vec3(0.0, 1.53, -0.06), vec3(0.62, 0.07, 0.12), 0.03), 10.0);
+    U(sdB(vec3(ax, p.yz), vec3(0.26, 0.66, 2.29), vec3(0.12, 0.04, 0.03), 0.01), 10.0);
+    U(sdCylX(vec3(ax, p.yz), vec3(0.84, 0.35, 1.38), 0.35, 0.13), 5.0); U(sdCylX(vec3(ax, p.yz), vec3(0.84, 0.35, 1.38), 0.35*0.58, 0.13+0.012), 4.0); U(sdCylX(vec3(ax, p.yz), vec3(0.84, 0.35, -1.36), 0.35, 0.13), 5.0); U(sdCylX(vec3(ax, p.yz), vec3(0.84, 0.35, -1.36), 0.35*0.58, 0.13+0.012), 4.0);
+  } else if (t < 14.5) {
+    // 14: TOYOTA ALPHARD VIP MPV: tall boxy luxury MPV, massive chrome spindle front grille, dark VIP glass, wide LED tailbar!
+    U(sdB(p, vec3(0.0, 0.80, 0.0), vec3(0.95, 0.46, 2.45), 0.10), 0.0);                // imposing lower luxury body
+    U(sdB(p, vec3(0.0, 1.46, -0.22), vec3(0.90, 0.42, 1.84), 0.10), 0.0);              // tall boxy executive cabin
+    U(sdB(p, vec3(0.0, 1.44, -0.22), vec3(0.92, 0.28, 1.72), 0.05), 2.0);              // dark VIP privacy glass wrap
+    // Iconic massive chrome spindle/shield front grille (m=3.0 chrome!)
+    U(sdB(p, vec3(0.0, 0.78, 2.45), vec3(0.62, 0.38, 0.07), 0.03), 3.0);
+    U(sdB(p, vec3(0.0, 1.15, 0.0), vec3(0.96, 0.025, 2.15), 0.01), 3.0);               // chrome beltline trim
+    U(sdB(p, vec3(0.0, 1.06, -2.45), vec3(0.76, 0.045, 0.04), 0.01), 3.0);             // rear chrome garnish bar
+    U(sdB(vec3(ax, p.yz), vec3(0.72, 1.06, 2.44), vec3(0.18, 0.065, 0.05), 0.02), 7.0);// sleek sharp LED headlights
+    U(sdB(p, vec3(0.0, 1.18, -2.45), vec3(0.86, 0.085, 0.05), 0.02), 8.0);             // wide luxury crimson LED tailbar
+    // Hidden VIP escort blue strobe pods inside grille (active when uCarState.y > 0.5!)
+    U(sdB(vec3(ax, p.yz), vec3(0.32, 0.82, 2.49), vec3(0.11, 0.04, 0.025), 0.01), 10.0);
+    U(sdCylX(vec3(ax, p.yz), vec3(0.86, 0.37, 1.50), 0.37, 0.14), 5.0); U(sdCylX(vec3(ax, p.yz), vec3(0.86, 0.37, 1.50), 0.37*0.58, 0.14+0.012), 4.0); U(sdCylX(vec3(ax, p.yz), vec3(0.86, 0.37, -1.48), 0.37, 0.14), 5.0); U(sdCylX(vec3(ax, p.yz), vec3(0.86, 0.37, -1.48), 0.37*0.58, 0.14+0.012), 4.0);
+  } else if (t < 15.5) {
+    // 15: TOYOTA FORTUNER / MITSUBISHI PAJERO SPORT: muscular high-riding Indonesian SUV + grille strobo + ngedim-ngedim!
+    U(sdB(p, vec3(0.0, 0.84, 0.0), vec3(0.97, 0.40, 2.38), 0.12), 0.0);                // muscular high-clearance body
+    U(sdB(p, vec3(0.0, 1.42, -0.26), vec3(0.85, 0.35, 1.46), 0.11), 0.0);              // SUV cabin
+    U(sdB(p, vec3(0.0, 1.38, -0.26), vec3(0.87, 0.24, 1.34), 0.05), 2.0);              // dark tinted SUV windows
+    U(sdB(vec3(ax, p.yz), vec3(0.64, 1.80, -0.22), vec3(0.045, 0.045, 1.18), 0.02), 3.0); // roof rails
+    U(sdB(p, vec3(0.0, 1.72, -1.78), vec3(0.82, 0.06, 0.18), 0.02), 0.0);              // rear roof spoiler
+    U(sdB(p, vec3(0.0, 0.86, 2.38), vec3(0.56, 0.24, 0.06), 0.03), 6.0);               // aggressive black grille
+    U(sdB(p, vec3(0.0, 0.44, 2.38), vec3(0.90, 0.12, 0.08), 0.04), 6.0);               // lower skid bumper
+    U(sdB(vec3(ax, p.yz), vec3(0.70, 1.00, 2.37), vec3(0.20, 0.075, 0.05), 0.02), 7.0);// aggressive LED headlights (ngedim!)
+    U(sdB(vec3(ax, p.yz), vec3(0.74, 1.06, -2.38), vec3(0.20, 0.14, 0.05), 0.02), 8.0);// tall Pajero/Fortuner rear LEDs
+    // Hidden front-grille blue/white Strobo lightbars!
+    U(sdB(vec3(ax, p.yz), vec3(0.28, 0.88, 2.42), vec3(0.14, 0.045, 0.025), 0.01), 10.0);
+    U(sdCylX(vec3(ax, p.yz), vec3(0.88, 0.41, 1.44), 0.41, 0.15), 5.0); U(sdCylX(vec3(ax, p.yz), vec3(0.88, 0.41, 1.44), 0.41*0.58, 0.15+0.012), 4.0); U(sdCylX(vec3(ax, p.yz), vec3(0.88, 0.41, -1.42), 0.41, 0.15), 5.0); U(sdCylX(vec3(ax, p.yz), vec3(0.88, 0.41, -1.42), 0.41*0.58, 0.15+0.012), 4.0);
+  } else if (t < 16.5) {
+    // 16: TOYOTA CALYA / DAIHATSU SIGRA: compact everyday Indonesian 7-seater LCGC MPV!
+    U(sdB(p, vec3(0.0, 0.64, 0.0), vec3(0.85, 0.34, 2.02), 0.11), 0.0);                // compact lower body
+    U(sdB(p, vec3(0.0, 1.18, -0.24), vec3(0.77, 0.32, 1.32), 0.10), 0.0);              // upright tall LCGC cabin
+    U(sdB(p, vec3(0.0, 1.16, -0.24), vec3(0.79, 0.22, 1.20), 0.05), 2.0);              // wrap windows
+    U(sdB(p, vec3(0.0, 0.72, 2.03), vec3(0.46, 0.11, 0.05), 0.02), 3.0);               // chrome twin-bar grille
+    U(sdB(vec3(ax, p.yz), vec3(0.62, 0.76, 2.02), vec3(0.16, 0.075, 0.04), 0.02), 7.0);// headlights
+    U(sdB(vec3(ax, p.yz), vec3(0.64, 0.88, -2.02), vec3(0.16, 0.15, 0.04), 0.02), 8.0);// L-shaped rear tail lamps
+    U(sdCylX(vec3(ax, p.yz), vec3(0.78, 0.32, 1.26), 0.32, 0.11), 5.0); U(sdCylX(vec3(ax, p.yz), vec3(0.78, 0.32, 1.26), 0.32*0.58, 0.11+0.012), 4.0); U(sdCylX(vec3(ax, p.yz), vec3(0.78, 0.32, -1.24), 0.32, 0.11), 5.0); U(sdCylX(vec3(ax, p.yz), vec3(0.78, 0.32, -1.24), 0.32*0.58, 0.11+0.012), 4.0);
+  } else {
+    // 17: INDONESIAN MOBIL BOX (Colt Diesel / L300 / Gran Max Box): cab-over front + corrugated cargo box!
+    U(sdB(p, vec3(0.0, 1.10, 1.90), vec3(0.92, 0.70, 0.60), 0.08), 0.0);               // cab-over front
+    U(sdB(p, vec3(0.0, 1.40, 2.38), vec3(0.82, 0.34, 0.14), 0.03), 2.0);               // flat windshield
+    U(sdB(p, vec3(0.0, 0.56, 2.50), vec3(0.92, 0.14, 0.08), 0.03), 6.0);               // dark bumper
+    U(sdB(vec3(ax, p.yz), vec3(0.66, 0.78, 2.50), vec3(0.16, 0.08, 0.04), 0.02), 7.0); // cab headlights
+    U(sdB(p, vec3(0.0, 1.54, -0.74), vec3(1.01, 1.06, 1.98), 0.04), 1.0);              // tall corrugated cargo box!
+    U(sdB(p, vec3(0.0, 0.44, -2.72), vec3(0.96, 0.11, 0.07), 0.02), 13.0);             // reflective hazard rear bumper
+    U(sdB(vec3(ax, p.yz), vec3(0.72, 0.62, -2.72), vec3(0.16, 0.07, 0.04), 0.02), 8.0);// rear taillights
+    U(sdCylX(vec3(ax, p.yz), vec3(0.88, 0.40, 1.68), 0.40, 0.14), 5.0); U(sdCylX(vec3(ax, p.yz), vec3(0.88, 0.40, 1.68), 0.40*0.58, 0.14+0.012), 4.0); U(sdCylX(vec3(ax, p.yz), vec3(0.88, 0.40, -1.42), 0.40, 0.14), 5.0); U(sdCylX(vec3(ax, p.yz), vec3(0.88, 0.40, -1.42), 0.40*0.58, 0.14+0.012), 4.0);
   }
   // enfoncements, comme sur les voitures
   if (uDmgOn > 0.5) {
@@ -464,7 +524,32 @@ void main(){
     // >>> DÉTAILS tôle peinte : livrées (4 par type, tirées par véhicule), joints de panneaux, nervures en relief, bandes
     // réfléchissantes, marquages ; la salissure et la rouille sont ajoutées plus bas, pour toutes les matières de caisse
     vec3 base = m < 0.5 ? uPaint : uPaint2;
-    if (uType > 11.5 && m < 0.5 && p.y > 1.12 && p.y < 1.25 && p.z < 0.25) base = vec3(0.03, 0.035, 0.035);
+    if (uType > 11.5 && uType < 12.5 && m < 0.5 && p.y > 1.12 && p.y < 1.25 && p.z < 0.25) base = vec3(0.03, 0.035, 0.035);
+    // Polisi Patwal (13): navy blue lower doors, hi-vis yellow-blue side stripe & POLISI lettering!
+    if (uType > 12.5 && uType < 13.5 && m < 0.5) {
+      if (p.y < 0.56) base = vec3(0.04, 0.12, 0.38);
+      if (p.y > 0.56 && p.y < 0.66) base = vec3(0.95, 0.78, 0.04);
+      if (ax > 0.85 && p.y > 0.68 && p.y < 0.94) {
+        float sd = p.x >= 0.0 ? 1.0 : -1.0;
+        base = mix(base, vec3(0.04, 0.12, 0.38), texteC(sd * p.z, p.y, vec2(0.0, 0.80), 5, 0.16));
+      }
+    }
+    // Mobil Box (17): corrugated aluminum cargo ribs + Indonesian logistics lettering (JNE / J&T / LOGISTIK / INDOMARET / BAKPIA 25)!
+    if (uType > 16.5 && m > 0.5 && m < 1.5) {
+      if (ax > 0.95) {
+        base *= 0.92 + 0.08 * sin(p.z * 38.0);
+        int liv = int(floor(id * 5.0));
+        int mw = liv == 0 ? 1 : (liv == 1 ? 2 : (liv == 2 ? 11 : (liv == 3 ? 13 : 12)));
+        vec3 mc = liv == 0 ? vec3(0.04, 0.16, 0.56) : (liv == 1 ? vec3(0.78, 0.06, 0.08) : (liv == 2 ? vec3(0.08, 0.36, 0.18) : (liv == 3 ? vec3(0.02, 0.20, 0.62) : vec3(0.68, 0.22, 0.06))));
+        float sd = p.x >= 0.0 ? 1.0 : -1.0;
+        if (p.y > 1.88 && p.y < 2.10) base = mc;
+        base = mix(base, mc, texteC(sd * p.z, p.y, vec2(-sd * 0.74, 1.48), mw, 0.28));
+      } else if (p.z < -2.68) {
+        // Rear cargo double-door center seam + vertical steel locking bars
+        base *= 1.0 - 0.35 * step(ax, 0.022);
+        base = mix(base, vec3(0.42, 0.44, 0.46), step(abs(ax - 0.24), 0.025));
+      }
+    }
     vec3 autre = m < 0.5 ? uPaint2 : uPaint;                 // couleur de contraste de la livrée
     float joint = 0.0;
     vec3 nb = n;
@@ -629,7 +714,12 @@ void main(){
   } else if (m < 7.6) {
     // phares ; 7.3 : clignotants et feux de gabarit, orange ; 7.5 : girouette du bus
     col = vec3(0.6, 0.6, 0.58) * lum * 0.4 + env * 0.5 * F;
-    col += vec3(1.0, 0.92, 0.78) * (0.12 + 4.0 * uPhares);
+    float ngedim = 0.0;
+    if (uType > 14.5 && uType < 15.5) {
+      float cyc = fract(uTime * 0.58 + id * 3.7);
+      ngedim = step(cyc, 0.44) * step(0.45, fract(cyc * 7.2));
+    }
+    col += mix(vec3(1.0, 0.92, 0.78), vec3(0.92, 0.97, 1.0), ngedim) * (0.14 + 4.0 * uPhares + 10.5 * ngedim);
     if (m > 7.2 && m < 7.4) col = vec3(0.55, 0.22, 0.02) * lum * 0.8 + vec3(1.0, 0.45, 0.05) * (0.05 + 2.0 * uPhares) + env * 0.3 * F;
     // >>> DÉTAILS girouette : nom de la ligne en diodes orange
     if (m > 7.45) {
@@ -665,10 +755,27 @@ void main(){
     // <<< DÉTAILS
   } else if (m < 10.5) {
     // gyrophares : rouge et blanc qui tournent
-    float ph = fract(uTime * 2.2 + step(0.0, p.x) * 0.5);
+    float ph = fract(uTime * 2.4 + step(0.0, p.x) * 0.5);
     vec3 c0 = p.x > 0.0 ? vec3(1.0, 0.05, 0.03) : vec3(1.0, 0.92, 0.85);
-    if (uType > 8.5 && uType < 9.5) { c0 = vec3(1.0, 0.42, 0.02); ph = fract(uTime * 1.6 + atan(p.x - 0.55, p.z + 0.40) / 6.2832); }      // DÉTAILS
-    col = c0 * (0.25 + uCarState.y * 9.0 * smoothstep(0.55, 0.45, abs(ph - 0.5) * 2.0 - 0.2)) + env * 0.3 * F;
+    float gain = 9.0;
+    if (uType > 8.5 && uType < 9.5) { c0 = vec3(1.0, 0.42, 0.02); ph = fract(uTime * 1.6 + atan(p.x - 0.55, p.z + 0.40) / 6.2832); }
+    else if (uType > 12.5 && uType < 13.5) {
+      // POLISI PATWAL: blazing alternating Electric Blue (left) & Crimson Red (right) rapid double-flash LED strobo!
+      c0 = p.x < 0.0 ? vec3(0.04, 0.42, 1.0) : vec3(1.0, 0.04, 0.08);
+      ph = fract(uTime * 3.6 + step(0.0, p.x) * 0.5);
+      gain = 12.5;
+    } else if (uType > 13.5 && uType < 14.5) {
+      // ALPHARD VIP ESCORT: hidden grille electric blue strobo!
+      c0 = vec3(0.04, 0.48, 1.0);
+      ph = fract(uTime * 4.2 + step(0.0, p.x) * 0.5);
+      gain = 10.5;
+    } else if (uType > 14.5 && uType < 15.5) {
+      // FORTUNER / PAJERO: rapid alternating Blue & White grille strobo!
+      c0 = p.x < 0.0 ? vec3(0.04, 0.46, 1.0) : vec3(0.95, 0.98, 1.0);
+      ph = fract(uTime * 4.6 + step(0.0, p.x) * 0.5);
+      gain = 11.5;
+    }
+    col = c0 * (0.28 + uCarState.y * gain * smoothstep(0.58, 0.42, abs(ph - 0.5) * 2.0 - 0.15)) + env * 0.3 * F;
   } else if (m < 11.5) {
     col = vec3(0.34, 0.35, 0.36) * lum + env * 0.18 * F + SUN_E * spec * vis * 0.3;
     if (uType > 7.5 && uType < 8.5 && ax > 1.2) col *= 0.75 + 0.25 * raies(p.y / 0.05, 0.75, 0.05);      // rideaux à lames

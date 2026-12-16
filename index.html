@@ -7,11 +7,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#000000">
-<title>Ring Road Rush · Balapan Ring Road Jogja</title>
+<title>Ring Road Rush — Yogyakarta Street Racing</title>
 <meta name="description" content="Balapan mobil & motor Indonesia keliling Ring Road Yogyakarta 360°. Lewati Bundaran & Flyover Jombor, Underpass Jakal, Monjali, Giwangan hingga Gunung Merapi!">
 <meta name="robots" content="noindex">
-<meta property="og:title" content="Ring Road Rush · Jogja">
-<meta property="og:description" content="Balapan mobil & motor Indonesia keliling Ring Road Yogyakarta di browser HP & desktop.">
+<meta property="og:title" content="Ring Road Rush — Yogyakarta Street Racing">
+<meta property="og:description" content="Race Honda Brio RS, superbikes, and Indonesian street traffic across the 360° Yogyakarta Ring Road circuit in your browser.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://low-sun-five.vercel.app/media/low-sun-cover.jpg">
 <meta property="og:image:width" content="1600">
@@ -29,7 +29,7 @@ if (cover) document.documentElement.classList.add('cover');
 if (!startParams.has('cap') && !startParams.has('source')) {
   const entry = document.createElement('link');
   entry.rel = 'modulepreload';
-  entry.href = './pilotage.js?v=551e91e858ba67';
+  entry.href = './pilotage.js?v=4aac0dff3d5626';
   document.head.append(entry);
 }
 </script>
@@ -266,7 +266,7 @@ async function launch() {
   if (showTitle) return import('./title.mjs?v=4');
   if (film) return import('./capture/reel.js');
   if (query.has('cap') || query.has('source')) return import('./src/main.js');
-  const entry = './pilotage.js?v=551e91e858ba67';
+  const entry = './pilotage.js?v=4aac0dff3d5626';
   // Un échec réseau peut rester mémorisé pour toute la vie de la page.
   // Seul le téléchargement est repris, jamais une partie déjà initialisée.
   let engine;

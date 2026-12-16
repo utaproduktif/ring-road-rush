@@ -1,7 +1,7 @@
 // La baie est calée sur la travée que Casse enlève au choc. Trois couches
 // derrière le verre se découvrent à des vitesses différentes en passant.
 import { MONDE } from './monde.js';
-const city=MONDE.id==='neon'||MONDE.id==='cote';
+const city=MONDE.id==='neon'||MONDE.id==='cote'||MONDE.id==='jogja'||MONDE.id==='jogja_malam';
 export const SHOP=city?`
 vec3 boutique(vec2 c,float hw,vec3 ray,vec2 px,float k,vec3 reflection){
   const bool night=${MONDE.nuit?'true':'false'};

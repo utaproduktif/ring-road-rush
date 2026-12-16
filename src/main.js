@@ -1,3 +1,4 @@
+import { MX } from './mondes.js';
 import { Wake } from './wake.js';
 // Low Sun : boucle de jeu, rendu, commandes.
 import { Stunts, dashboard } from './pilotage.js';
@@ -729,7 +730,8 @@ function updateCamera(dt) {
   cam.kick = (cam.kick || 0) + (Math.max(0, p.acc) / 17 - (cam.kick || 0)) * (1 - Math.exp(-dt * 3));
   // Léger recul au dérapage, puis plongée amortie au freinage.
   const slip = Math.abs(p.slip);
-  const back = num('camb', 6.35) + k * 1.1 + cam.kick * 0.55 + 1.3 * slip - p.brake * 0.16, height = num('camh', 2.32) + 0.28 * slip, pitch = num('camp', 0.136) + 0.22 * p.pitch;
+  const rSlope = (MX && MX.roadSlope) ? Math.atan(MX.roadSlope(p.s)) : 0;
+  const back = num('camb', 6.35) + k * 1.1 + cam.kick * 0.55 + 1.3 * slip - p.brake * 0.16, height = num('camh', 2.32) + 0.28 * slip, pitch = num('camp', 0.136) + 0.22 * p.pitch - 0.52 * rSlope;
   const fx = Math.sin(cam.heading), fz = Math.cos(cam.heading);
   const bx = a.x + Math.cos(a.th) * cam.d - ox, bz = a.z - Math.sin(a.th) * cam.d - oz;
   let pos = [bx - fx * back, height, bz - fz * back];
@@ -754,7 +756,8 @@ function updateCamera(dt) {
     pos = [cx - Math.sin(h) * R, H, cz - Math.cos(h) * R];
     f = v3.norm([cx - pos[0], 0.7 - H, cz - pos[2]]);
   }
-  /* >>> CASSE la caméra suit la hauteur du sol (trottoir, plage) */ pos[1] += casse.camY; /* <<< CASSE */
+  /* >>> CASSE la caméra suit la hauteur du sol (trottoir, plage, underpass) */ pos[1] += casse.camY;
+  if (MX && MX.plafond) { const pl = MX.plafond(p.s, cam.d); if (pl < 10 && pos[1] > pl - 0.72) pos[1] = pl - 0.72; } /* <<< CASSE */
   // >>> CRASH caméra de crash pendant le ralenti
   { const cc = crash.camera(pos, f); if (cc) { pos = cc.pos; f = cc.f; } }
   // >>> DEMAIN-VOITURES vue d'essai, en capture seulement : window.__vue = { pos, cible } (repère du rendu)
@@ -840,7 +843,7 @@ function carMatrix(heading, roll, pitch, out) {
 // --- rendu ---
 let time = 0;
 const carsA = new Float32Array(32), carsB = new Float32Array(32);
-const trafficLights = QUAL && (MONDE.id==='neon'||MONDE.id==='port') ? new Float32Array(12) : null;
+const trafficLights = QUAL && (MONDE.id==='neon'||MONDE.id==='port'||MONDE.id==='jogja_malam') ? new Float32Array(12) : null;
 const carRot = new Float32Array(9);
 const drawList = [];
 const parked = [];
@@ -1166,13 +1169,16 @@ function dessinerEngins() {
       pr.set('uCarPos', o.pos[0], o.pos[1], o.pos[2]); pr.set('uCarRot', o.rot);
     } else {
       const b = world.road.at(e.s, tA);
-      pr.set('uCarPos', b.x + Math.cos(b.th) * e.d - ox, 0, b.z - Math.sin(b.th) * e.d - oz);
-      pr.set('uCarRot', carMatrix(e.heading, 0, 0, eRot2));
+      const ey = world.sol(e.s, e.d);
+      const ep = (MX && MX.roadSlope) ? Math.atan(MX.roadSlope(e.s)) * (e.dir || 1) : 0;
+      pr.set('uCarPos', b.x + Math.cos(b.th) * e.d - ox, ey, b.z - Math.sin(b.th) * e.d - oz);
+      pr.set('uCarRot', carMatrix(e.heading, 0, ep, eRot2));
     }
     const b = world.road.at(X ? X.s : e.s, tA);
     pr.set('uCarRoad', X ? X.s : e.s, X ? X.d : e.d, b.th, (X ? X.wheel : e.wheel) % (Math.PI * 2));
     const tourne = e.type === 'betonniere' ? (time * 0.25 + e.tir) % 1 : 0;
-    pr.set('uCarState', X ? 1 : e.brake, e.type === 'pompiers' ? 1 : 0, e.v, tourne);
+    const strobe = (e.type === 'pompiers' || e.type === 'polisi' || e.type === 'fortuner' || (e.type === 'alphard' && e.escort)) ? 1 : 0;
+    pr.set('uCarState', X ? 1 : e.brake, strobe, e.v, tourne);
     const suie = X ? Math.min(1, X.suie || 0) : 0;
     pr.set('uPaint', e.c1[0], e.c1[1], e.c1[2]); pr.set('uPaint2', e.c2[0], e.c2[1], e.c2[2]); pr.set('uSuie', suie);
     if (X && X.dm && X.dm.any) {
@@ -1198,7 +1204,7 @@ function gatherCars() {
   // <<< CARREFOUR
   drawList.length = 0;
   engList.length = 0;      // ENGINS
-  drawList.push({ s: p.s, d: p.d, heading: a.th + p.yaw + p.slip, yawRel: p.yaw + p.slip, roll: p.roll, pitch: -p.pitch, wheel: p.wheel, brake: p.brake, steer: p.steer, v: p.v, hero: 1, paint: VEH.paint, paint2: VEH.paint2, stripes: VEH.isBike ? 0 : 1, th: a.th, shape: SHAPES[0] });
+  drawList.push({ s: p.s, d: p.d, heading: a.th + p.yaw + p.slip, yawRel: p.yaw + p.slip, roll: p.roll, pitch: -p.pitch, wheel: p.wheel, brake: p.brake, steer: p.steer, v: p.v, hero: 1, paint: VEH.paint, paint2: VEH.paint2, stripes: VEH.stripes !== undefined ? VEH.stripes : (VEH.isBike ? 0 : 1), th: a.th, shape: SHAPES[0] });
   // >>> CRASH
   crash.decorateHero(drawList[0], a);
   // <<< CRASH
@@ -1245,7 +1251,7 @@ function gatherCars() {
     // >>> DEMAIN-VOITURES habillage tiré une fois par voiture ; boîtes lointaines à ses proportions et à sa taille
     const H = habiller(c);
     if (i < NSDF) {
-      drawList.push({ s: c.s, d: c.d, heading: b.th + (c.dir < 0 ? Math.PI : 0) + (c.yaw || 0), yawRel: c.yaw || 0, roll: 0, pitch: 0, wheel: c.wheel, brake: !c.body && c.src && c.src.frein > 0.5 ? 1 : 0 /* FREINS */, steer: 0, v: c.v, hero: 0, paint: H.teinte, paint2: H.p2 || H.toitC || H.teinte, stripes: H.bandes, th: b.th, shape: H.shV, ech: H.ech /* TAILLES */, forme: H.forme, look: H.look });
+      drawList.push({ s: c.s, d: c.d, y: world.sol(c.s, c.d), heading: b.th + (c.dir < 0 ? Math.PI : 0) + (c.yaw || 0), yawRel: c.yaw || 0, roll: 0, pitch: (MX && MX.roadSlope ? Math.atan(MX.roadSlope(c.s)) * (c.dir || 1) : 0), wheel: c.wheel, brake: !c.body && c.src && c.src.frein > 0.5 ? 1 : 0 /* FREINS */, steer: 0, v: c.v, hero: 0, paint: H.teinte, paint2: H.p2 || H.toitC || H.teinte, stripes: H.bandes, th: b.th, shape: H.shV, ech: H.ech /* TAILLES */, forme: H.forme, look: H.look });
       // >>> CRASH
       crash.decorate(drawList[drawList.length - 1], c, b);
       // <<< CRASH
@@ -1733,7 +1739,8 @@ window.game.score = score;
 window.game.sound = sound;
 window.game.pietons = pietons;
 // <<< CRASH
-window.game.casse = casse;       // CASSE
+window.game.casse = casse;
+window.game.teleport = (s, d = 1.95, v = 26) => { world.p.s = s; world.p.d = d; world.p.v = v; world.build(time); uploadWorld('tout'); casse.y = casse.sol0 = casse.camY = world.sol(s, d); };       // CASSE
 window.game.demo = demo; window.game.newRace = newRace;         // DÉMO
 if (CAP) {
   // La lecture dans la galerie utilise la même horloge que l’export, à la taille de sa fenêtre.

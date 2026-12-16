@@ -85,6 +85,36 @@ export const ENGINS = {
     wheels: [[-1.0, 3.6], [1.0, 3.6], [-1.0, -3.1], [1.0, -3.1]],
     peintures: ['#e8e2d2', '#d9a33a', '#2f6b4a', '#2a4f6e'], peinture2: ['#d9532c', '#2a6fb0', '#e8e2d2'],
   },
+  polisi: {
+    nom: 'Polisi Patwal', L: 4.6, W: 1.88, H: 1.68, masse: 1750, points: 3, vk: 1.38, hc: 0.68, rw: 0.35,
+    boxes: [[0, 0.72, 0.0, 0.94, 0.42, 2.30], [0, 1.24, -0.15, 0.82, 0.30, 1.15]],
+    wheels: [[-0.84, 1.38], [0.84, 1.38], [-0.84, -1.36], [0.84, -1.36]],
+    peintures: ['#f2f4f8'], peinture2: ['#0d2458'],
+  },
+  alphard: {
+    nom: 'Toyota Alphard VIP', L: 4.96, W: 1.92, H: 1.94, masse: 2250, points: 3, vk: 1.32, hc: 0.82, rw: 0.37,
+    boxes: [[0, 0.88, 0.0, 0.96, 0.56, 2.48], [0, 1.54, -0.22, 0.90, 0.38, 1.82]],
+    wheels: [[-0.86, 1.50], [0.86, 1.50], [-0.86, -1.48], [0.86, -1.48]],
+    peintures: ['#0b0c10', '#0e1015', '#f0f0ec'], peinture2: ['#c8ccd0'],
+  },
+  fortuner: {
+    nom: 'Fortuner / Pajero', L: 4.84, W: 1.96, H: 1.88, masse: 2180, points: 3, vk: 1.42, hc: 0.84, rw: 0.41,
+    boxes: [[0, 0.88, 0.0, 0.98, 0.46, 2.42], [0, 1.46, -0.24, 0.86, 0.36, 1.48]],
+    wheels: [[-0.88, 1.44], [0.88, 1.44], [-0.88, -1.42], [0.88, -1.42]],
+    peintures: ['#0c0d10', '#ecece8', '#22262c', '#101216'], peinture2: ['#1b1d20'],
+  },
+  calya: {
+    nom: 'Calya / Sigra', L: 4.12, W: 1.72, H: 1.62, masse: 1220, points: 1, vk: 0.98, hc: 0.64, rw: 0.32,
+    boxes: [[0, 0.68, 0.0, 0.86, 0.38, 2.06], [0, 1.24, -0.24, 0.78, 0.34, 1.36]],
+    wheels: [[-0.78, 1.26], [0.78, 1.26], [-0.78, -1.24], [0.78, -1.24]],
+    peintures: ['#c8ccd0', '#f0f0ec', '#4a4e54', '#16181c', '#8c5634'], peinture2: ['#1c1e22'],
+  },
+  mobilbox: {
+    nom: 'Mobil Box Cargo', L: 5.30, W: 2.04, H: 2.62, masse: 3600, points: 2, vk: 0.86, hc: 1.05, rw: 0.40,
+    boxes: [[0, 1.08, 1.92, 0.94, 0.72, 0.62], [0, 1.46, -0.74, 1.02, 1.14, 2.00]],
+    wheels: [[-0.88, 1.68], [0.88, 1.68], [-0.88, -1.42], [0.88, -1.42]],
+    peintures: ['#f0f0ec', '#e8b620', '#1d5aa6'], peinture2: ['#e6e8ec', '#d8dce0'],
+  },
   motor: {
     nom: 'Motor', L: 2.1, W: 0.78, H: 1.56, masse: 240, points: 1.3, vk: 1.08, hc: 0.65, rw: 0.31,
     boxes: [[0, 0.72, 0.0, 0.34, 0.45, 0.96], [0, 1.28, -0.04, 0.24, 0.28, 0.30]],
@@ -130,9 +160,9 @@ const GAB_PART = [[[4, 0.45], [0, 0.55]], [[6, 0.30], [7, 0.30], [1, 0.40]], [[2
 export function gabarit(o) { if (o.gab === undefined) echelle(o); return o.gab === undefined ? -1 : o.gab; }
 // <<< DEMAIN-VOITURES
 // <<< PHYSIQUE-EN-LIGNE
-export const TYPES_ENGINS = ['motor', 'ojol', 'pickup', 'fourgon', 'bus', 'semi', 'citerne', 'porte', 'pompiers', 'chargeuse', 'betonniere'];
+export const TYPES_ENGINS = ['motor', 'ojol', 'polisi', 'alphard', 'fortuner', 'calya', 'mobilbox', 'pickup', 'fourgon', 'bus', 'semi', 'citerne', 'porte', 'pompiers', 'chargeuse', 'betonniere'];
 // numéro de chaque type pour le nuanceur (uType)
-export const NUM = { pickup: 1, fourgon: 2, bus: 3, semi: 4, remorque: 5, citerne: 6, porte: 7, pompiers: 8, chargeuse: 9, betonniere: 10, motor: 11, ojol: 12 };
+export const NUM = { pickup: 1, fourgon: 2, bus: 3, semi: 4, remorque: 5, citerne: 6, porte: 7, pompiers: 8, chargeuse: 9, betonniere: 10, motor: 11, ojol: 12, polisi: 13, alphard: 14, fortuner: 15, calya: 16, mobilbox: 17 };
 
 // --- cotes dérivées, calculées une fois ---
 for (const [k, E] of Object.entries(ENGINS)) {
@@ -221,15 +251,18 @@ export function engin(type, base = {}) {
 export const ENGINS_ON = MONDE.ring || new URLSearchParams(location.search).get('engins') === '1';
 let rmix = 987654321;
 const rnd = () => { rmix = (rmix * 1664525 + 1013904223) >>> 0; return rmix / 4294967296; };
-const PART_ESSAI = +new URLSearchParams(location.search).get('engpart') || (MONDE.ring ? 0.62 : 0.2);
-// Campuran lalu lintas khas Ring Road Jogja: banyak motor & Ojol, Bus Trans Jogja, Angkot, Pickup L300, Truk & Pertamina!
+const PART_ESSAI = +new URLSearchParams(location.search).get('engpart') || (MONDE.ring ? 0.84 : 0.2);
+// Authentic Yogyakarta Ring Road traffic mix: Motor, Ojol, Calya/Sigra, Fortuner/Pajero (strobo+ngedim), Alphard, Polisi Patwal, Mobil Box, Trans Jogja & AKAP Buses!
 const JOGJA_POOL = [
-  'motor', 'motor', 'motor', 'motor', 'motor',
-  'ojol', 'ojol', 'ojol', 'ojol',
-  'bus', 'bus',
-  'fourgon', 'fourgon',
-  'pickup', 'pickup',
-  'semi', 'citerne', 'pompiers'
+  'motor', 'motor', 'motor', 'motor',
+  'ojol', 'ojol', 'ojol',
+  'calya', 'calya', 'calya', 'calya',
+  'fortuner', 'fortuner', 'fortuner',
+  'mobilbox', 'mobilbox', 'mobilbox',
+  'bus', 'bus', 'bus',
+  'alphard', 'alphard',
+  'polisi', 'polisi',
+  'pickup', 'fourgon', 'semi', 'citerne'
 ];
 export function melange(c, part = PART_ESSAI) {
   if (!ENGINS_ON || c.type || rnd() > part) return c;

@@ -565,9 +565,9 @@ void main(){
     // Plat Nomor TNKB Yogyakarta ("AB 1234") tajam di bagian belakang kendaraan pemain!
     if (vRest.z < -0.75) {
       float w=clamp(.62*gPx,.001,.014);
-      // Koordinat lokal plat (mendukung GT-R z=-2.40 y=0.464, Avanza z=-2.34 y=0.72, Motor z=-1.04 y=0.74)
-      float cyP = vRest.z < -2.36 ? 0.464 : (vRest.z < -1.8 ? 0.72 : 0.74);
-      float sxP = vRest.z < -1.5 ? 1.0 : 1.9;
+      // Local Jogja TNKB plate coordinates: GT-R z=-2.40 y=0.464 | Brio z=-2.09 y=0.535 | Ninja z=-1.125 y=0.700 | Vario z=-1.075 y=0.605
+      float cyP = vRest.z < -2.44 ? 0.720 : (vRest.z < -2.30 ? (vRest.y > 0.62 ? 0.780 : 0.464) : (vRest.z < -1.80 ? 0.535 : (vRest.z < -1.10 ? 0.700 : 0.605)));
+      float sxP = vRest.z < -1.5 ? 1.0 : 2.05;
       vec2 pu = vec2(vRest.x * sxP, (vRest.y - cyP) * sxP);
       float line = max(abs(pu.x) - 0.194, abs(pu.y) - 0.059);
       float trim = (1. - smoothstep(0., .003 + w, abs(line))) * min(1., .005 / w);

@@ -8,7 +8,7 @@ import { VEH } from './vehicule.js';
 import { MX, habiller } from './mondes.js';      // COMPLET : habiller
 // <<< MONDES
 // >>> ENGINS
-import { melange, echelle } from './engins.js';
+import { melange, engin, echelle } from './engins.js';
 // <<< ENGINS
 // >>> ROUTES tracé propre au niveau (approche), circulation d'ambiance plus vive pendant un niveau
 import { NIVR, courbeNiveau, chahut } from './routes.js';
@@ -791,8 +791,9 @@ export class World {
     const a = this.road.at(s, this._a);
     const cx = Math.cos(a.th), sn = Math.sin(a.th), bx = a.x - ox, bz = a.z - oz;
     let i = r * 2 * 6;
+    const yR = (MX && MX.roadY) ? MX.roadY(s) : 0;
     for (const d of [-7.6, 7.6]) {
-      this.roadV[i++] = bx + cx * d; this.roadV[i++] = 0; this.roadV[i++] = bz - sn * d;
+      this.roadV[i++] = bx + cx * d; this.roadV[i++] = yR; this.roadV[i++] = bz - sn * d;
       this.roadV[i++] = s; this.roadV[i++] = d; this.roadV[i++] = a.th;
     }
     // le côté intérieur d'un virage serré se replie : on borne l'écart au rayon du virage
@@ -1531,7 +1532,7 @@ export class World {
   // de l'ancien quartier ne doivent pas servir de repères à la nouvelle file.
   restartTraffic() {
     if (this.scenario) return;
-    this.traffic.length = this.cross.length = 0;
+    this.traffic.length = this.cross.length = 0; this._convoysSpawned = false;
     this.tailWait = 4;
     this.feedRoad(this.p.s + 25, this.p.s + 10);
   }
@@ -1549,6 +1550,26 @@ export class World {
       maxOn += dense ? 22 + rng() * 42 : 38 + rng() * 75;
       const v = dense ? 18 + rng() * 9 : 13 + rng() * 6;
       T.push(this.vehicle(/* >>> ENGINS */ melange( /* <<< ENGINS */ { s: maxOn, d: -1.95, lane: -1, v, cur: v, dir: -1, paint: Math.floor(rng() * CAR_PAINTS.length), shape: Math.floor(rng() * 4), wheel: 0 })));
+    }
+    // Synchronized Indonesian VIP Convoys (spawned ONCE outside the loop with clear lane spacing!)
+    if (MONDE.ring && !this._convoysSpawned) {
+      this._convoysSpawned = true;
+      const spawnConvoy = (sLead, vConvoy, withRear) => {
+        for (let i = T.length - 1; i >= 0; i--) {
+          if (T[i].dir > 0 && Math.abs(T[i].s - (sLead - 10)) < 28) T.splice(i, 1);
+        }
+        const lead = this.vehicle(engin('polisi', { s: sLead, d: 1.95, lane: 0, v: vConvoy, cur: vConvoy, dir: 1, convoyRole: 'lead', wheel: 0 }));
+        const vip  = this.vehicle(engin('alphard', { s: sLead - 10.5, d: 1.95, lane: 0, v: vConvoy, cur: vConvoy, dir: 1, convoyRole: 'vip', convoyLead: lead, escort: true, wheel: 0 }));
+        vip.c1 = [0.012, 0.013, 0.018];
+        T.push(lead, vip);
+        if (withRear) {
+          const rear = this.vehicle(engin('fortuner', { s: sLead - 21.0, d: 1.95, lane: 0, v: vConvoy, cur: vConvoy, dir: 1, convoyRole: 'rear', convoyLead: vip, escort: true, wheel: 0 }));
+          rear.c1 = [0.015, 0.016, 0.020];
+          T.push(rear);
+        }
+      };
+      spawnConvoy(p.s + 112, 29, true);
+      spawnConvoy(p.s + 920, 30, false);
     }
   }
 
@@ -1702,6 +1723,14 @@ export class World {
       }
       c.serre = serrer;
       // <<< DOUBLER
+      if (c.convoyLead && !c.convoyLead.body && !c.body) {
+        const L = c.convoyLead;
+        const desiredS = L.s - 9.6;
+        const gapErr = desiredS - c.s;
+        c.cur = clamp(L.cur + gapErr * 1.4, 8, 42);
+        c.d += (L.d - c.d) * Math.min(1, dt * 3.5);
+        c.lane = L.lane;
+      }
       c.s += c.cur * c.dir * dt;
       // >>> DOUBLER glissement vers le milieu de sa file (les voitures qui louvoient : c'est leur axe qui glisse)
       {

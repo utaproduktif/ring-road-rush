@@ -4,7 +4,7 @@
 // Tout reste dans le repère de la route (abscisse s, écart d : positif à droite, côté ouvert ; négatif à gauche, côté bâti ou rocheux).
 // MX vaut null pour la côte d'origine : world.js garde alors son propre code.
 import { MONDE } from './monde.js';
-import { ringMod, RING_LEN } from './jogja_ring.js';
+import { ringMod, ringElev, RING_UNDERPASSES, RING_LEN } from './jogja_ring.js';
 import { NIVR } from './routes.js';      // DEMAIN-CARREFOURS : point d'un niveau pris en milieu de bloc
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -2281,78 +2281,92 @@ function w_objet(K, type, s, d) { K.w.objet(type, s, d); }
 
 
 // =====================================================================================================================
-// RING ROAD JOGJA (Sore & Malam) : Jalan Lingkar Yogyakarta melingkar penuh (5760 m), jalur cepat + pulau jalan +
-// jalur lambat motor di kedua sisi, rambu hijau overhead, Flyover Jombor & Janti, Monjali, Pakuwon Mall, Giwangan,
-// Sawah Bantul, Kampus UMY, SPBU, ruko & warung Jogja.
+// RING ROAD JOGJA V2 (Golden Hour & Midnight Rain): Real sunken 3D underpasses (Jombor, Kaliurang/Jakal, Demak Ijo),
+// Indomaret & Alfamart with 3D parallax interiors, SPBU Pertamina, Warmindo/Angkringan, Javanese Joglo, Ruko Jogja,
+// Bundaran & Flyover Jombor, Monjali, Pakuwon Mall, Flyover Janti, Terminal Giwangan, Kampus UMY, Green Overhead Gantries.
 // =====================================================================================================================
 
-// Terowongan bawah tanah ikonik Jogja (Underpass Jombor, Underpass Jakal/Kentungan, Underpass Demak Ijo)
-const UNDERPASSES = [
-  { s0: 190, s1: 280, batik: false, name: 'underpass_jombor' },
-  { s0: 660, s1: 790, batik: true,  name: 'underpass_jakal' },
-  { s0: 5020, s1: 5120, batik: false, name: 'underpass_demakijo' },
-];
 function inUnderpass(s) {
-  const sm = ringMod(s);
-  for (const u of UNDERPASSES) if (sm >= u.s0 && sm <= u.s1) return u;
-  return null;
+  const e = ringElev(s);
+  return (e.inTunnel || e.inRamp) ? e.u : null;
 }
+
 function buildUnderpassBlock(w, S0, nuit) {
-  for (const u of UNDERPASSES) {
-    // Check overlap between block [S0, S0+120] and [u.s0-25, u.s1+25] mod RING_LEN
+  for (const u of RING_UNDERPASSES) {
     const lap = Math.floor((S0 + 60) / RING_LEN);
     for (const lp of [lap - 1, lap, lap + 1]) {
-      const a0 = lp * RING_LEN + u.s0, a1 = lp * RING_LEN + u.s1;
-      const b0 = Math.max(S0, a0 - 24), b1 = Math.min(S0 + 120, a1 + 24);
+      const r0 = lp * RING_LEN + u.sRamp0, r1 = lp * RING_LEN + u.sRamp1;
+      const f0 = lp * RING_LEN + u.sFloor0, f1 = lp * RING_LEN + u.sFloor1;
+      const b0 = Math.max(S0, r0 - 8), b1 = Math.min(S0 + 120, r1 + 8);
       if (b1 <= b0) continue;
-      // Approach concrete retaining walls before/after portals
-      for (let s = Math.floor(b0 / 12) * 12; s < b1; s += 12) {
+
+      for (let s = Math.floor(b0 / 10) * 10; s < b1; s += 10) {
         if (s < S0 || s >= S0 + 120) continue;
-        const sc = s + 6;
-        if (sc >= a0 && sc <= a1) {
-          // Inside tunnel: solid side retaining walls, ceiling deck, bright LED ceiling strips, Jogja ceramic/batik trim!
+        const sc = s + 5;
+        if (sc < r0 || sc > r1) continue;
+        const el = ringElev(sc);
+        const yFloor = el.y;
+        const slope = el.slope;
+
+        if (sc >= f0 && sc <= f1) {
+          // COVERED SUNKEN TUNNEL SECTION (floor at y = -5.2/-5.4m, overhead surface bridge deck at y = -0.35..+0.35m!)
           w.objet(u.name, sc, 0);
+          const wallH = Math.abs(u.depth) + 0.15;
           for (const sg of [-1, 1]) {
-            w.addBox(sc, sg * 8.15, 0.0, 12.2, 5.9, 0.75, 6, [0.46, 0.45, 0.42], 0.3);
-            // Reflective safety stripe along tunnel wall
-            w.addBox(sc, sg * 7.75, 1.05, 12.1, 0.22, 0.08, 5, [0.95, 0.76, 0.12], 0.2);
-            // Batik terracotta & gold Jogja accent panels (especially Underpass Kentungan / Jakal!)
+            // Sunken concrete interior retaining wall cladding
+            w.addBox(sc, sg * 7.82, u.depth, 10.2, wallH, 0.45, 6, [0.44, 0.43, 0.41], 0.3);
+            // High-visibility yellow safety reflective guide stripe along tunnel wall
+            w.addBox(sc, sg * 7.56, u.depth + 0.95, 10.1, 0.24, 0.08, 5, [0.98, 0.78, 0.08], 0.2);
+            // Ornate Javanese Batik terracotta & gold relief panels inside Underpass Kaliurang (Jakal)!
             if (u.batik) {
-              w.addBox(sc, sg * 7.74, 2.85, 5.5, 1.9, 0.10, 6, [0.58, 0.24, 0.12], 0.25);
-              w.addBox(sc, sg * 7.72, 2.85, 4.6, 0.24, 0.12, 5, [0.92, 0.70, 0.20], 0.2);
+              w.addBox(sc, sg * 7.56, u.depth + 2.25, 8.8, 1.45, 0.10, 6, [0.58, 0.28, 0.14], 0.4);
+              w.addBox(sc, sg * 7.54, u.depth + 2.95, 8.4, 0.18, 0.10, 5, [0.95, 0.74, 0.22], 0.2);
+              w.addBox(sc, sg * 7.54, u.depth + 2.25, 8.4, 0.14, 0.10, 5, [0.92, 0.68, 0.18], 0.2);
             }
           }
-          // Full tunnel concrete ceiling slab + upper surface bridge deck
-          w.addBox(sc, 0, 5.75, 12.4, 1.45, 17.6, 6, [0.34, 0.34, 0.33], 0.3);
-          // Twin glowing overhead LED strip lights down the tunnel ceiling!
-          for (const ld of [-3.6, 3.6]) {
-            w.addBox(sc, ld, 5.58, 5.8, 0.14, 0.42, 5, [1.0, 0.94, 0.78], 0.1);
+          // Overhead surface cross-road concrete bridge deck spanning across the trench at surface level (y = -0.35..+0.40)
+          w.addBox(sc, 0, -0.35, 10.3, 0.75, 20.4, 6, [0.34, 0.34, 0.33], 0.3);
+          // Surface cross-road parapet railings UP at street level (+0.40)
+          for (const sg of [-1, 1]) {
+            w.addBox(sc, sg * 9.8, 0.40, 10.2, 0.95, 0.35, 6, [0.68, 0.67, 0.64], 0.2);
           }
+          // Twin bright continuous glowing LED ceiling strip lights underneath the tunnel deck!
+          w.addBox(sc, -3.7, -0.48, 9.6, 0.16, 0.50, 5, [1.0, 0.96, 0.86], 0.1);
+          w.addBox(sc,  3.7, -0.48, 9.6, 0.16, 0.50, 5, [1.0, 0.96, 0.86], 0.1);
           w.objet();
         } else {
-          // Sloped concrete retaining walls leading into/out of the underpass
-          const distP = sc < a0 ? (a0 - sc) : (sc - a1);
-          const hWall = Math.max(0.9, 5.2 * (1 - distP / 26));
+          // OPEN SUNKEN APPROACH / EXIT RAMP: surface concrete parapet + sheared sloped safety stripe down into the earth!
           w.objet(u.name + '_ramp', sc, 0);
           for (const sg of [-1, 1]) {
-            w.addBox(sc, sg * 8.15, 0.0, 12.2, hWall, 0.75, 6, [0.50, 0.49, 0.46], 0.3);
-            w.addBox(sc, sg * 7.76, Math.min(1.05, hWall - 0.25), 12.1, 0.18, 0.08, 6, [0.85, 0.68, 0.10], 0.2);
+            // Surface street-level concrete guardrail parapet so drivers see the trench wall rising ABOVE them!
+            w.addBox(sc, sg * 7.92, 0.16, 10.2, 1.05, 0.42, 6, [0.64, 0.63, 0.60], 0.25);
+            // Yellow-black hazard cap along the top of the trench wall
+            w.addBox(sc, sg * 7.72, 1.18, 10.1, 0.16, 0.24, 5, [0.95, 0.75, 0.06], 0.2);
+            // Sloped reflective guide stripe following exact cosine ramp slope (style 19 sheared beam!)
+            w.addBox(sc, sg * 7.58, yFloor + 0.85, 10.2, 0.22, 0.10, 19, [0.98, 0.78, 0.10], 0.2, slope, 0);
+            // Vertical concrete wall cladding down to the sloped floor
+            if (yFloor < -0.35) {
+              const hWall = Math.abs(yFloor) + 0.18;
+              w.addBox(sc, sg * 7.78, yFloor, 10.2, hWall, 0.32, 6, [0.46, 0.45, 0.43], 0.3);
+            }
           }
           w.objet();
         }
       }
-      // Entrance & exit portal headers with yellow-black Indonesian hazard stripes & green sign!
-      for (const ps of [a0, a1]) {
+
+      // Dramatic Underpass Portal Headers at tunnel entrance (f0) and exit (f1) with yellow-black chevrons & green sign!
+      for (const ps of [f0, f1]) {
         if (ps >= S0 && ps < S0 + 120) {
           w.objet(u.name + '_portal', ps, 0);
-          w.addBox(ps, 0, 5.65, 1.4, 2.0, 18.2, 6, [0.42, 0.43, 0.41], 0.3);
-          // Yellow-black Indonesian portal clearance stripe
-          for (let k = -7; k <= 7; k++) {
-            w.addBox(ps - 0.74, k * 1.0, 5.55, 0.08, 0.42, 0.48, 5, (k & 1) ? [0.96, 0.78, 0.08] : [0.03, 0.03, 0.03], 0.2);
+          // Concrete portal lintel frame
+          w.addBox(ps, 0, -0.55, 1.6, 1.25, 17.8, 6, [0.36, 0.36, 0.34], 0.25);
+          // Custom GLSL Underpass Portal Sign (style 38: green header + yellow-black hazard chevron strip!)
+          w.addBox(ps - 0.85, 0, -0.52, 0.28, 1.48, 14.8, 6, [0.02, 0.22, 0.09], 0.2, -38, u.id);
+          w.addBox(ps + 0.85, 0, -0.52, 0.28, 1.48, 14.8, 6, [0.02, 0.22, 0.09], 0.2, -38, u.id);
+          // Tall surface portal bridge towers flanking the underpass entrance
+          for (const sg of [-1, 1]) {
+            w.addBox(ps, sg * 8.4, 0.16, 2.2, 2.2, 1.2, 6, [0.56, 0.55, 0.52], 0.2);
           }
-          // Green/teal Underpass name fascia board
-          w.addBox(ps - 0.76, 0, 6.25, 0.12, 1.15, 9.4, nuit ? 5 : 6, u.batik ? [0.04, 0.34, 0.22] : [0.04, 0.28, 0.16], 0.2);
-          w.addBox(ps - 0.80, 0, 6.72, 0.08, 0.22, 6.6, 5, [0.92, 0.92, 0.90], 0.2);
           w.objet();
         }
       }
@@ -2360,68 +2374,110 @@ function buildUnderpassBlock(w, S0, nuit) {
   }
 }
 
-function buildBundaranJombor(w, S, nuit) {
-  // BUNDARAN (ROUNDABOUT) + FLYOVER JOMBOR IKONIK!
-  // 1) Bundaran plaza & tugu/monumen bundaran di kanan & kiri simpang + cincin keramik melingkar
-  w.objet('bundaran_jombor', S, 0);
-  for (const sg of [-1, 1]) {
-    const dc = sg * 24.5;
-    // Taman bundaran bertingkat (simulasi bundaran melingkar dengan segmen oktagonal rapi)
-    w.addBox(S, dc, 0.16, 15.5, 0.45, 15.5, 6, [0.80, 0.79, 0.75], 0.2);
-    w.addBox(S, dc, 0.60, 12.2, 0.55, 12.2, 6, [0.08, 0.24, 0.06], 0.3);
-    w.addBox(S, dc, 1.15, 5.4, 1.2, 5.4, 6, [0.86, 0.85, 0.80], 0.2);
-    // Tugu pilar ikonik bundaran Jogja warna putih-emas dengan pendar lampu malam
-    w.addBox(S, dc, 2.3, 2.2, 7.6, 2.2, 14, [0.90, 0.89, 0.84], 0.15);
-    w.addBox(S, dc, 9.6, 0.9, 2.4, 0.9, 5, [1.0, 0.82, 0.18], 0.1);
-  }
-  // 2) FLYOVER JOMBOR: jalan layang beton panjang + 2 jalur melengkung tinggi + pilar V beton + pagar & lampu PJU atas!
-  w.addBox(S - 28, 0, 7.6, 14.5, 1.45, 62.0, 6, [0.46, 0.45, 0.43], 0.3);
-  w.addBox(S - 28, 0, 9.05, 14.7, 0.88, 62.0, 6, [0.68, 0.67, 0.64], 0.25);
-  // Jalur ramp layang miring di kanan & kiri
-  w.addBox(S - 28, -36, 5.2, 11.5, 1.2, 24.0, 6, [0.46, 0.45, 0.43], 0.3);
-  w.addBox(S - 28, 36, 5.2, 11.5, 1.2, 24.0, 6, [0.46, 0.45, 0.43], 0.3);
-  for (const dp of [-15.2, 15.2, -31.0, 31.0]) {
-    w.addBox(S - 28, dp, 0.0, 2.5, 7.8, 1.9, 6, [0.40, 0.39, 0.37], 0.3);
-    w.addBox(S - 28, dp, 6.8, 3.6, 1.1, 3.4, 6, [0.48, 0.47, 0.45], 0.3);
-  }
-  // Lampu jalan layang di atas flyover
-  for (const dp of [-22, -8, 8, 22]) {
-    w.addBox(S - 28, dp, 9.9, 0.18, 4.2, 0.18, 6, [0.22, 0.23, 0.25], 0.3);
-    w.addBox(S - 28, dp, 14.0, 0.75, 0.20, 0.40, 5, nuit ? [1.0, 0.74, 0.30] : [0.95, 0.88, 0.72], 0.1);
+function buildIndomaret(w, sc, sg, nuit) {
+  // Unmistakable Indonesian INDOMARET convenience store with 3D parallax interior, tri-band Red/Blue/Yellow fascia & roadside totem!
+  const dF = sg * 18.2;
+  w.objet('indomaret', sc, dF);
+  // Crisp white 1-story storefront building (style 0 -> triggers 3D parallax stocked convenience store interior in sh_shop.js!)
+  w.addBox(sc, dF + sg * 5.2, 0.16, 14.5, 4.3, 10.4, 0, [0.92, 0.92, 0.90], 0.18, 1, 0);
+  // Bright white concrete parking apron
+  w.addBox(sc, dF - sg * 1.4, 0.16, 15.0, 0.12, 3.2, 6, [0.74, 0.74, 0.72], 0.2);
+  // Overhanging signature INDOMARET horizontal tri-band fascia (style 35: Red / Blue / Yellow + INDOMARET wordmark!)
+  w.addBox(sc, dF - sg * 0.45, 3.45, 15.0, 1.35, 1.15, 6, [0.02, 0.18, 0.62], 0.1, -35, 0);
+  // Clean white roof parapet cap above fascia
+  w.addBox(sc, dF + sg * 5.2, 4.46, 14.6, 0.45, 10.6, 6, [0.88, 0.88, 0.86], 0.15);
+  // Illuminated roadside INDOMARET pole totem right beside the road!
+  const dt = sg * 15.4;
+  w.addBox(sc - 5.8, dt, 0.16, 0.28, 6.4, 0.28, 6, [0.76, 0.76, 0.78], 0.2);
+  w.addBox(sc - 5.8, dt, 4.85, 0.42, 1.75, 2.2, 6, [0.02, 0.18, 0.62], 0.1, -35, 1);
+  // Parked scooter silhouettes in front of Indomaret
+  for (const ox of [-2.4, 0.8, 3.2]) {
+    w.addBox(sc + ox, dF - sg * 1.6, 0.28, 0.65, 0.95, 1.55, 6, [0.10, 0.11, 0.14], 0.3);
   }
   w.objet();
 }
 
-function rambuHijau(w, S, isStart, nuit) {
-  // Portal rambu penunjuk arah hijau khas Ring Road Jogja (atau gerbang Start/Finish Jombor!)
-  const y0 = 0.16;
-  const H = isStart ? 7.4 : 6.6;
-  w.objet(isStart ? 'gerbang_start' : 'rambu_jogja', S, 0);
-  // Dua tiang baja kiri & kanan di pulau jalan
-  for (const sg of [-1, 1]) {
-    w.addBox(S, sg * 8.55, y0, 0.34, H, 0.34, 6, [0.42, 0.44, 0.46], 0.3);
-    w.addBox(S, sg * 8.55, y0, 0.56, 0.7, 0.56, 6, [0.55, 0.54, 0.50], 0.4);
+function buildAlfamart(w, sc, sg, nuit) {
+  // Authentic Indonesian ALFAMART convenience store with 3D parallax interior, Crimson Red / Yellow / Blue fascia & totem!
+  const dF = sg * 18.2;
+  w.objet('alfamart', sc, dF);
+  w.addBox(sc, dF + sg * 5.0, 0.16, 13.8, 4.2, 10.0, 0, [0.91, 0.90, 0.88], 0.42, 1, 1);
+  w.addBox(sc, dF - sg * 1.3, 0.16, 14.2, 0.12, 3.0, 6, [0.72, 0.72, 0.70], 0.2);
+  // Signature ALFAMART fascia (style 36: Red + Yellow + Blue + ALFAMART wordmark!)
+  w.addBox(sc, dF - sg * 0.45, 3.40, 14.4, 1.32, 1.12, 6, [0.80, 0.03, 0.05], 0.1, -36, 0);
+  w.addBox(sc, dF + sg * 5.0, 4.36, 14.0, 0.42, 10.2, 6, [0.86, 0.86, 0.84], 0.15);
+  // Roadside Alfamart totem
+  const dt = sg * 15.4;
+  w.addBox(sc + 5.5, dt, 0.16, 0.28, 6.2, 0.28, 6, [0.78, 0.10, 0.08], 0.2);
+  w.addBox(sc + 5.5, dt, 4.75, 0.42, 1.65, 2.1, 6, [0.80, 0.03, 0.05], 0.1, -36, 1);
+  w.objet();
+}
+
+function buildSpbu(w, sc, sg, nuit) {
+  // Upgraded SPBU PERTAMINA: bold red canopy (style 37), glowing white soffit, 4 pump islands, rear shop & red-blue totem!
+  const dc = sg * 24.5;
+  w.objet('spbu_pertamina', sc, dc);
+  // Main Pertamina canopy fascia (style 37: Red + Blue/Green Pertamina stripes + PERTAMINA lettering)
+  w.addBox(sc, dc, 5.45, 26.0, 1.45, 13.2, 6, [0.82, 0.04, 0.05], 0.2, -37, 0);
+  // Bright glowing white LED under-canopy ceiling soffit
+  w.addBox(sc, dc, 5.20, 25.0, 0.26, 12.2, 5, [0.98, 0.98, 0.96], 0.1);
+  // 4 steel canopy pillars + red/white fuel dispenser islands
+  for (const ox of [-9.0, -3.0, 3.0, 9.0]) {
+    w.addBox(sc + ox, dc, 0.16, 0.62, 5.1, 0.62, 6, [0.86, 0.86, 0.85], 0.2);
+    w.addBox(sc + ox, dc - sg * 2.4, 0.16, 1.25, 1.85, 0.78, 6, [0.82, 0.08, 0.06], 0.2);
+    w.addBox(sc + ox, dc - sg * 2.4, 1.45, 0.85, 0.42, 0.82, 5, [0.94, 0.96, 1.0], 0.1);
   }
-  // Rangka melintang baja
-  w.addBox(S, 0, H - 0.3, 0.36, 0.42, 17.6, 6, [0.44, 0.46, 0.48], 0.3);
+  // Rear Bright Store / SPBU office building with 3D parallax interior
+  w.addBox(sc, dc + sg * 10.5, 0.16, 16.0, 4.0, 7.0, 0, [0.90, 0.90, 0.88], 0.3, 1, 2);
+  // Tall illuminated Pertamina red-blue price totem
+  w.addBox(sc - 15.5, sg * 16.8, 0.16, 1.7, 8.2, 0.58, 6, [0.84, 0.06, 0.06], 0.2, -37, 1);
+  w.objet();
+}
+
+function buildBundaranJombor(w, S, nuit) {
+  // ICONIC BUNDARAN (ROUNDABOUT) + FLYOVER JOMBOR!
+  w.objet('bundaran_jombor', S, 0);
+  for (const sg of [-1, 1]) {
+    const dc = sg * 26.0;
+    w.addBox(S, dc, 0.16, 15.5, 0.55, 15.5, 6, [0.84, 0.82, 0.78], 0.2);
+    w.addBox(S, dc, 0.70, 12.2, 0.65, 12.2, 6, [0.08, 0.28, 0.09], 0.3);
+    w.addBox(S, dc, 1.35, 3.6, 1.2, 3.6, 6, [0.76, 0.74, 0.70], 0.2);
+    w.addBox(S, dc, 2.55, 1.5, 7.2, 1.5, 6, [0.92, 0.90, 0.86], 0.15);
+    w.addBox(S, dc, 9.5, 2.2, 2.2, 2.2, 14, [0.98, 0.80, 0.22], 0.1);
+    if (nuit) w.addBox(S, dc, 2.6, 2.1, 6.4, 2.1, 5, [1.0, 0.78, 0.30], 0.2);
+  }
+  // Curved concrete Flyover Jombor deck + V-piers + overhead PJU lamps
+  w.addBox(S - 18, 0, 7.6, 18.0, 1.45, 58.0, 6, [0.46, 0.45, 0.43], 0.3);
+  w.addBox(S - 18, 0, 9.05, 18.2, 0.88, 58.0, 6, [0.68, 0.67, 0.64], 0.25);
+  w.addBox(S - 2, -6, 9.1, 44.0, 1.35, 14.5, 6, [0.44, 0.43, 0.41], 0.3);
+  w.addBox(S - 2, -6, 10.45, 44.2, 0.82, 14.7, 6, [0.66, 0.65, 0.62], 0.25);
+  for (const [ps, pd] of [[S - 18, -16.5], [S - 18, 16.5], [S - 18, -32], [S - 18, 32], [S + 16, -15.5], [S - 18, -15.5]]) {
+    w.addBox(ps, pd, 0.16, 2.6, 7.9, 2.0, 6, [0.38, 0.37, 0.35], 0.3);
+  }
+  for (let dz = -22; dz <= 22; dz += 11) {
+    w.addBox(S - 18, dz, 9.9, 0.24, 3.6, 0.24, 6, [0.30, 0.31, 0.33], 0.2);
+    w.addBox(S - 18, dz, 13.4, 0.85, 0.22, 0.5, 5, nuit ? [1.0, 0.86, 0.56] : [0.85, 0.85, 0.80], 0.1);
+  }
+  w.objet();
+}
+
+function rambuHijau(w, S, isStart, nuit, signIdx = 0) {
+  // Overhead green Indonesian Ring Road highway gantry (style 29!) or red-white-gold Start/Finish arch at Jombor
+  const h = 7.4;
+  w.objet(isStart ? 'gerbang_start' : 'rambu_jogja', S, 0);
+  for (const sg of [-1, 1]) {
+    w.addBox(S, sg * 8.6, 0.16, 0.55, h, 0.55, 6, [0.58, 0.60, 0.62], 0.2);
+  }
+  w.addBox(S, 0, h - 0.45, 0.45, 0.45, 17.8, 6, [0.60, 0.62, 0.64], 0.2);
   if (isStart) {
-    // Gerbang Start/Finish Ring Road Rush merah-putih-emas menyala di Simpang Jombor!
-    w.addBox(S, 0, H - 0.1, 0.52, 1.55, 16.4, nuit ? 5 : 6, nuit ? [0.95, 0.14, 0.10] : [0.72, 0.08, 0.06], 0.2);
-    w.addBox(S, 0, H + 1.35, 0.56, 0.35, 16.4, nuit ? 5 : 6, nuit ? [1.0, 0.85, 0.15] : [0.92, 0.78, 0.18], 0.2);
-    // Papan kotak-kotak hitam-putih bendera start
-    for (let i = -7; i <= 7; i++) {
-      w.addBox(S - 0.28, i * 1.0, H - 0.05, 0.05, 0.45, 0.48, 6, (i & 1) ? [0.92, 0.92, 0.90] : [0.03, 0.03, 0.03], 0.2);
-    }
+    // Sleek Start/Finish gantry at Simpang Jombor
+    w.addBox(S, 0, h - 0.1, 1.15, 2.35, 15.8, 6, [0.76, 0.08, 0.08], 0.2);
+    w.addBox(S, 0, h + 1.0, 1.22, 0.45, 15.9, 5, [0.98, 0.82, 0.18], 0.2);
+    w.addBox(S, 0, h - 0.25, 1.22, 0.35, 15.9, 5, [0.98, 0.98, 0.96], 0.2);
   } else {
-    // Dua papan rambu tol/Ring Road warna hijau khas Indonesia + bingkai putih
-    for (const dPos of [-3.9, 3.9]) {
-      w.addBox(S - 0.20, dPos, H - 0.65, 0.12, 1.85, 5.4, 6, [0.85, 0.86, 0.84], 0.2);
-      w.addBox(S - 0.24, dPos, H - 0.55, 0.12, 1.65, 5.15, nuit ? 5 : 6, nuit ? [0.04, 0.38, 0.16] : [0.03, 0.26, 0.11], 0.2);
-      // Garis teks putih abstrak yang terbaca seperti petunjuk arah "JOMBOR / SOLO / BANTUL"
-      w.addBox(S - 0.27, dPos, H + 0.45, 0.08, 0.18, 3.6, 5, [0.85, 0.86, 0.84], 0.2);
-      w.addBox(S - 0.27, dPos - 0.4, H + 0.05, 0.08, 0.14, 2.7, 5, [0.85, 0.86, 0.84], 0.2);
-      w.addBox(S - 0.27, dPos + 1.5, H - 0.25, 0.08, 0.24, 0.36, 5, [0.95, 0.82, 0.12], 0.2);
-    }
+    // Real Indonesian Green Overhead Highway Directional Gantry (style 29 in sh_mondes.js!)
+    w.addBox(S, -3.5, h - 0.15, 0.32, 2.35, 6.4, 6, [0.02, 0.20, 0.08], 0.2, -29, signIdx);
+    w.addBox(S,  3.5, h - 0.15, 0.32, 2.35, 6.4, 6, [0.02, 0.20, 0.08], 0.2, -29, signIdx + 1);
   }
   w.objet();
 }
@@ -2429,101 +2485,116 @@ function rambuHijau(w, S, isStart, nuit) {
 function makeJogja(nuit) {
   const RUKO = nuit
     ? [lin('#4e4640'), lin('#3b444f'), lin('#544038'), lin('#3e4a44'), lin('#594c3c'), lin('#3a3c44')]
-    : [lin('#e8dcc8'), lin('#d9cbb4'), lin('#e2b88f'), lin('#c8d4cc'), lin('#d4c4b2'), lin('#e8d2b0'), lin('#c2ccd6')];
-  const ATAP = [lin('#7a321e'), lin('#5e281a'), lin('#2b3640'), lin('#3a4838'), lin('#6b3a24')];
+    : [lin('#ece2d0'), lin('#dfd2bc'), lin('#e4be96'), lin('#ccd8d0'), lin('#d8c8b6'), lin('#ead6b6'), lin('#c8d2dc')];
+  const ATAP = [lin('#7e321c'), lin('#622818'), lin('#2b3640'), lin('#3a4838'), lin('#6e3a22')];
   const KAIN = [lin('#c82820'), lin('#1d5e96'), lin('#1e7a46'), lin('#d98c1a'), lin('#9c2444')];
   return {
     RK: 11, LK: 11, facades: true, poussiere: [0.36, 0.32, 0.27], boue: [0.14, 0.12, 0.09],
-    curv() { return 0; }, // Track geometry comes straight from src/jogja_ring.js!
+    curv() { return 0; },
+    roadY(s) { return ringElev(s).y; },
+    roadSlope(s) { return ringElev(s).slope; },
     cs(s) { return Math.abs(((s + 60) % 120 + 120) % 120 - 60); },
     curbH(s) { return 0.16 * smooth(6.5, 11.5, jctDist(s)); },
     _R: new Float64Array(22), _L: new Float64Array(22),
     prof(side, s) {
       const ch = this.curbH(s), sg = side > 0 ? 1 : -1;
-      // 0: tepi jalur cepat (7.6) -> kanstin (7.6..8.0) -> pulau jalan (8.0..9.4) -> jalur lambat motor (9.4..13.8)
-      // -> kanstin luar (13.8..14.3) -> trotoar (14.3..17.5) -> halaman / sawah (17.5..1300)
+      const yR = ringElev(s).y;
+      // Vertex 0 (d=7.6) sits at sunken road height yR; Vertex 1 (d=7.66) rises straight up to surface curb ch (+0.16m)!
+      // This creates a seamless concrete trench wall while Jalur Lambat (9.4..13.8) & buildings (18+) stay UP at surface level!
       const P = side > 0 ? this._R : this._L;
-      const dVals = [7.6, 7.62, 8.0, 9.35, 9.42, 13.8, 13.9, 14.3, 17.5, 80, 2600];
-      const yVals = [0.0, ch,   ch,  ch,   0.02, 0.02, ch,   ch,   ch,   ch, ch];
+      const dVals = [7.6, 7.66, 8.0, 9.35, 9.42, 13.8, 13.9, 14.3, 17.5, 80, 2600];
+      const yVals = [yR,  ch,   ch,  ch,   0.02, 0.02, ch,   ch,   ch,   ch, ch];
       for (let i = 0; i < 11; i++) { P[i * 2] = sg * dVals[i]; P[i * 2 + 1] = yVals[i]; }
       return P;
     },
     sol(w, s, d) {
       const a = Math.abs(d);
-      if (a <= 7.6) return 0;
+      const yR = ringElev(s).y;
+      if (a <= 7.6) return yR;
       const ch = this.curbH(s);
+      if (yR < -0.25) {
+        if (a < 9.38) return ch;
+        if (a < 13.85) return 0.02;
+        return ch;
+      }
       if (a < 9.38) return ch * smooth(7.6, 7.75, a);
       if (a < 13.85) return lerp(ch, 0.02, smooth(9.35, 9.48, a));
       return lerp(0.02, ch, smooth(13.8, 13.95, a));
     },
     mur(w, s, d) {
       const a = Math.abs(d);
+      // Inside sunken underpass ramps & tunnels: solid vertical concrete retaining wall at d = +-7.50 keeps cars inside the trench!
+      if (ringElev(s).y < -0.25 && a >= 7.48) return 1.0;
       if (a > 17.2) {
         const sm = ringMod(s);
-        // Sawah Bantul area (Ring Road Selatan) terbuka tanpa tembok ruko
         if (sm > 3050 && sm < 4150) return 0;
-        return jctDist(s) < 16 || this.cs(s) < 8 ? 0 : 18;
+        return 1;
       }
       return 0;
     },
     plafond(s, d) {
-      if (Math.abs(d) < 8.4 && inUnderpass(s)) return 5.55;
+      const el = ringElev(s);
+      if (Math.abs(d) < 8.4 && el.inTunnel) return -0.35;
       return 1e9;
     },
     surface(w, s, d) {
       const a = Math.abs(d);
-      if (a > 8.0 && a < 9.35) return 1; // rumput pulau jalan
+      if (a <= 7.6 || (a >= 9.4 && a <= 13.85)) return 0;
       if (a > 17.5) {
         const sm = ringMod(s);
-        if (sm > 3000 && sm < 4200) return 1; // sawah Bantul
+        if (sm > 3050 && sm < 4150) return 2;
       }
       return 0;
     },
-    arbreOk(row, s) {
+    arbreIci(w, row, s) {
       if (jctDist(s) < 22 || inUnderpass(s)) return false;
-      if (row === 0) return true; // pohon rapi di pulau jalan pemisah jalur cepat & lambat!
-      return hashN(Math.floor(s / 30) * 3.1 + 7) < 0.72;
+      return true;
     },
     genLeft(w, b) {
-      this.sideJogja(w, b, -1);
       const S0 = b * 120;
-      // Lampu PJU di pulau jalan setiap 32m & portal rambu hijau di setiap simpang 480m
+      this.sideJogja(w, b, -1);
       buildUnderpassBlock(w, S0, nuit);
-      for (let s = Math.ceil(S0 / 32) * 32; s < S0 + 120; s += 32) {
+      for (let s = S0 + 8; s < S0 + 120; s += 32) {
         if (jctDist(s) < 18 || inUnderpass(s)) continue;
         lampadaire(w, s, -8.6, 0.16, -1, nuit);
         if (!inUnderpass(s + 16)) lampadaire(w, s + 16, 8.6, 0.16, 1, nuit);
       }
-      // Cek apakah ada Simpang (kelipatan 480m) di blok ini
       const S = Math.round((S0 + 60) / JCT) * JCT;
       if (S >= S0 && S < S0 + 120) {
         feux(w, S);
         const sm = Math.round(ringMod(S));
-        // Gerbang Start/Finish merah-putih di Jombor (sm == 0) dan rambu hijau Ring Road di tiap simpang lain!
+        const jIdx = Math.round(sm / JCT) % 12;
         if (sm === 0 || sm === RING_LEN) {
-          rambuHijau(w, S + 32, true, nuit);
+          rambuHijau(w, S + 32, true, nuit, 0);
           buildBundaranJombor(w, S, nuit);
         } else {
-          rambuHijau(w, S - 58, false, nuit);
+          rambuHijau(w, S - 58, false, nuit, jIdx);
         }
-        // Landmark ikonik Jogja tepat di simpangnya!
         if (sm === 480) {
-          // MONJALI (Monumen Jogja Kembali) : kerucut putih bertingkat megah di sisi dalam kota (d = +44)
+          // MONJALI (Monumen Jogja Kembali): sculpted tiered white cone + reflecting plinth + Indonesian red-white flagpoles
           w.objet('monjali', S + 20, 44);
-          w.addBox(S + 20, 44, 0.16, 32, 3.2, 32, 6, [0.76, 0.75, 0.72], 0.2);
-          w.addBox(S + 20, 44, 3.3, 25, 18.0, 25, 14, [0.88, 0.87, 0.84], 0.15);
-          w.addBox(S + 20, 44, 15.0, 11, 14.0, 11, 14, [0.92, 0.91, 0.88], 0.15);
-          w.addBox(S + 20, 44, 26.5, 1.2, 6.5, 1.2, 5, [0.98, 0.82, 0.20], 0.1);
+          w.addBox(S + 20, 44, 0.16, 36, 1.4, 36, 6, [0.16, 0.36, 0.52], 0.2);
+          w.addBox(S + 20, 44, 1.56, 30, 2.4, 30, 6, [0.80, 0.79, 0.76], 0.2);
+          w.addBox(S + 20, 44, 3.9, 25, 18.0, 25, 14, [0.90, 0.89, 0.86], 0.15);
+          w.addBox(S + 20, 44, 15.5, 12, 14.5, 12, 14, [0.94, 0.93, 0.90], 0.15);
+          w.addBox(S + 20, 44, 27.5, 1.2, 6.8, 1.2, 5, [0.98, 0.82, 0.20], 0.1);
+          // Red-white Indonesian flagpoles flanking Monjali
+          for (const ox of [-15, 15]) {
+            w.addBox(S + 20 + ox, 25, 0.16, 0.18, 11.0, 0.18, 6, [0.86, 0.86, 0.84], 0.1);
+            w.addBox(S + 20 + ox + 0.9, 25, 10.2, 1.8, 0.55, 0.08, 6, [0.86, 0.06, 0.06], 0.1);
+            w.addBox(S + 20 + ox + 0.9, 25, 9.65, 1.8, 0.55, 0.08, 6, [0.96, 0.96, 0.94], 0.1);
+          }
           w.objet();
         } else if (sm === 960) {
-          // PAKUWON MALL CONDONGCATUR : gedung mall kaca megah & tower hotel di sisi luar (-34)
+          // PAKUWON MALL CONDONGCATUR: glass podium + hotel tower + glowing cornice
           w.objet('pakuwon_mall', S - 25, -36);
-          w.addBox(S - 25, -36, 0.16, 68, 22, 28, 2, lin('#587688'), 0.4, 6, 1);
-          w.addBox(S - 10, -44, 22, 32, 34, 22, 3, lin('#4c6c80'), 0.2, 10, 2);
-          w.addBox(S - 25, -21.8, 14.5, 22, 2.2, 0.4, 5, [1.0, 0.78, 0.22], 0.2);
+          w.addBox(S - 25, -36, 0.16, 70, 22, 28, 2, lin('#587688'), 0.4, 6, 1);
+          w.addBox(S - 10, -44, 22, 32, 36, 22, 3, lin('#4c6c80'), 0.2, 10, 2);
+          w.addBox(S - 25, -21.8, 15.0, 26, 2.2, 0.45, 5, [1.0, 0.78, 0.22], 0.2);
+          w.addBox(S - 25, -21.8, 22.0, 68, 0.55, 0.45, 5, [0.95, 0.88, 0.68], 0.1);
           w.objet();
         } else if (sm === 1440) {
-          // STADION MAGUWOHARJO : 4 menara lampu stadion tinggi menjulang di sisi timur-utara (-42)
+          // MAGUWOHARJO STADIUM: 4 tall floodlight towers
           for (const [os, od] of [[-26, -34], [26, -34], [-26, -68], [26, -68]]) {
             w.objet('stadion_tower', S + os, od);
             w.addBox(S + os, od, 0.16, 1.4, 34, 1.4, 6, [0.52, 0.54, 0.56], 0.3);
@@ -2531,27 +2602,26 @@ function makeJogja(nuit) {
             w.objet();
           }
         } else if (sm === 1920) {
-          // FLYOVER JANTI : jalan layang beton panjang melintang di atas simpang Janti!
+          // FLYOVER JANTI: wide elevated concrete deck + piers
           w.objet('flyover_janti', S + 28, 0);
-          w.addBox(S + 28, 0, 7.2, 14.5, 1.5, 42.0, 6, [0.46, 0.45, 0.43], 0.3);
-          w.addBox(S + 28, 0, 8.7, 14.7, 0.85, 42.0, 6, [0.64, 0.63, 0.60], 0.3);
+          w.addBox(S + 28, 0, 7.2, 15.0, 1.5, 44.0, 6, [0.46, 0.45, 0.43], 0.3);
+          w.addBox(S + 28, 0, 8.7, 15.2, 0.85, 44.0, 6, [0.66, 0.65, 0.62], 0.3);
           for (const dp of [-15.2, 15.2]) w.addBox(S + 28, dp, 0, 2.4, 7.4, 1.8, 6, [0.40, 0.39, 0.37], 0.3);
           w.objet();
         } else if (sm === 2880) {
-          // TERMINAL GIWANGAN : atap kanopi terminal bus lebar dengan pilar merah-putih
+          // TERMINAL GIWANGAN: wide bus terminal canopy + pillars
           w.objet('terminal_giwangan', S + 20, 34);
-          w.addBox(S + 20, 34, 6.2, 62, 1.1, 24, 6, [0.74, 0.24, 0.18], 0.3);
-          for (let px = -24; px <= 24; px += 12) w.addBox(S + 20 + px, 25, 0.16, 0.9, 6.2, 0.9, 6, [0.80, 0.79, 0.76], 0.2);
-          w.addBox(S + 20, 21.8, 6.5, 24, 1.2, 0.3, 5, [0.95, 0.80, 0.15], 0.2);
+          w.addBox(S + 20, 34, 6.2, 64, 1.2, 24, 6, [0.76, 0.22, 0.16], 0.3);
+          for (let px = -24; px <= 24; px += 12) w.addBox(S + 20 + px, 25, 0.16, 0.9, 6.2, 0.9, 6, [0.84, 0.83, 0.80], 0.2);
+          w.addBox(S + 20, 21.8, 6.5, 26, 1.2, 0.35, 5, [0.95, 0.80, 0.15], 0.2);
           w.objet();
         } else if (sm === 4320) {
-          // Bundaran UMY Kasihan
+          // BUNDARAN & KAMPUS UMY KASIHAN
           w.objet('bundaran_umy', S, 24);
           w.addBox(S, 24, 0.16, 12.0, 0.5, 12.0, 6, [0.82, 0.80, 0.76], 0.2);
           w.addBox(S, 24, 0.65, 8.5, 0.6, 8.5, 6, [0.08, 0.25, 0.08], 0.3);
           w.addBox(S, 24, 1.2, 1.6, 5.5, 1.6, 14, [0.14, 0.58, 0.32], 0.2);
           w.objet();
-          // KAMPUS UMY KASIHAN : menara kembar putih-hijau modern khas UMY
           w.objet('kampus_umy', S + 15, -36);
           w.addBox(S + 15, -36, 0.16, 48, 18, 22, 1, lin('#e5e2d8'), 0.3, 5, 0);
           w.addBox(S + 15, -36, 18.2, 30, 8, 18, 14, lin('#185e3a'), 0.2);
@@ -2565,76 +2635,92 @@ function makeJogja(nuit) {
     },
     sideJogja(w, b, sg) {
       const S0 = b * 120, smMid = ringMod(S0 + 60);
-      const rng = mulberry32((Math.floor(ringMod(S0) / 120) + 1) * 7919 + (sg > 0 ? 41 : 17));
+      const blk = Math.floor(ringMod(S0) / 120);
+      const rng = mulberry32((blk + 1) * 7919 + (sg > 0 ? 41 : 17));
       const dF = sg * 18.0;
       const isSawah = smMid > 3000 && smMid < 4180;
       if (isSawah) {
-        // RING ROAD SELATAN (Bantul / Wojo / Dongkelan) : sawah hijau, pendopo joglo, warung angkringan & baliho!
+        // RING ROAD SOUTH (Bantul): rice fields, true 2-tier Javanese Joglo pendopo & Warmindo / Angkringan stalls!
         for (let i = 0; i < 4; i++) {
           const s = S0 + 14 + i * 27 + rng() * 8;
           if (jctDist(s) < 22) continue;
-          const dd = sg * (20 + rng() * 26);
-          if (rng() < 0.45) {
-            // Saung / Joglo sawah kayu bertudung genteng
+          const dd = sg * (20 + rng() * 14);
+          if (rng() < 0.48) {
+            // Authentic 2-tier Javanese Joglo / Pendopo (wide lower skirt + steep upper crown + teak saka guru pillars!)
             w.objet('joglo', s, dd);
-            for (const [ox, oz] of [[-2.4, -2.0], [2.4, -2.0], [-2.4, 2.0], [2.4, 2.0]]) w.addBox(s + ox, dd + oz, 0.16, 0.22, 2.6, 0.22, 6, BOIS, 0.3);
-            w.addBox(s, dd, 2.7, 7.0, 2.4, 6.2, 14, pick(rng, ATAP), rng());
+            w.addBox(s, dd, 0.16, 8.2, 0.35, 7.2, 6, [0.68, 0.64, 0.58], 0.2);
+            for (const [ox, oz] of [[-2.6, -2.2], [2.6, -2.2], [-2.6, 2.2], [2.6, 2.2]]) {
+              w.addBox(s + ox, dd + oz, 0.50, 0.26, 2.7, 0.26, 6, BOIS, 0.3);
+            }
+            // Wide lower Joglo roof skirt + steep upper Joglo pyramid crown
+            w.addBox(s, dd, 3.1, 9.6, 1.45, 8.6, 14, pick(rng, ATAP), rng());
+            w.addBox(s, dd, 4.2, 4.6, 2.55, 4.2, 14, pick(rng, ATAP), rng());
+            if (nuit) w.addBox(s, dd, 2.6, 0.45, 0.35, 0.45, 5, [1.0, 0.78, 0.32], 0.1);
             w.objet();
           } else {
-            // Warung / Angkringan pinggir Ring Road Selatan dengan tenda warna-warni
+            // Warmindo / Angkringan street stall with bright Indonesian spanduk canopy
             w.objet('warung', s, sg * 17.5);
-            w.addBox(s, sg * 18.5, 0.16, 6.5, 2.8, 4.5, 0, pick(rng, RUKO), rng(), 1, 0);
-            w.addBox(s, sg * 16.0, 2.4, 6.8, 0.18, 2.2, 8, pick(rng, KAIN), rng());
-            if (nuit) w.addBox(s, sg * 16.1, 2.8, 4.2, 0.55, 0.15, 5, pick(rng, [[1.0, 0.72, 0.20], [0.2, 0.92, 0.52], [1.0, 0.35, 0.18]]), 0.3);
+            w.addBox(s, sg * 18.6, 0.16, 7.2, 3.1, 5.0, 0, pick(rng, RUKO), rng(), 1, 0);
+            w.addBox(s, sg * 15.8, 2.6, 7.5, 0.20, 2.3, 8, pick(rng, KAIN), rng());
+            w.addBox(s, sg * 15.9, 3.05, 5.2, 0.68, 0.16, 5, pick(rng, [[1.0, 0.76, 0.14], [0.18, 0.88, 0.44], [0.98, 0.28, 0.16]]), 0.3);
             w.objet();
           }
         }
         return;
       }
-      // Sektor Urban Ring Road (Utara / Timur / Barat): deretan Ruko Jogja, SPBU Pertamina, Baliho & kampus!
-      // SPBU Pertamina setiap ~1080 m (b % 9 === 3) di sisi kiri
-      if (sg < 0 && Math.floor(ringMod(S0) / 120) % 9 === 3) {
+
+      // GUARANTEED ICONIC JOGJA STREETSCAPE PLACEMENTS (Indomaret, Alfamart, SPBU Pertamina!)
+      // Block 0 (s=0..120, right after Start/Jombor): guaranteed INDOMARET on right (s=88) + ALFAMART on left (s=88)!
+      // Block 5 (s=600..720, right ABOVE Underpass Kaliurang/Jakal ramp!): guaranteed INDOMARET on right (s=625) + Ruko!
+      let reservedStart = -1, reservedEnd = -1;
+      if (blk === 0 && sg > 0) {
+        buildIndomaret(w, S0 + 86, sg, nuit);
+        reservedStart = S0 + 70; reservedEnd = S0 + 104;
+      } else if (blk === 0 && sg < 0) {
+        buildAlfamart(w, S0 + 86, sg, nuit);
+        reservedStart = S0 + 70; reservedEnd = S0 + 104;
+      } else if (blk === 5 && sg > 0) {
+        buildIndomaret(w, S0 + 28, sg, nuit);
+        reservedStart = S0 + 12; reservedEnd = S0 + 46;
+      } else if (sg < 0 && blk % 7 === 2) {
         const sc = S0 + 60;
-        if (jctDist(sc) > 35) {
-          w.objet('spbu_pertamina', sc, -24);
-          // Kanopi merah-putih ikonik SPBU
-          w.addBox(sc, -24, 5.4, 24.0, 1.35, 12.0, nuit ? 5 : 6, nuit ? [0.95, 0.12, 0.10] : [0.76, 0.08, 0.06], 0.2);
-          w.addBox(sc, -24, 5.05, 24.1, 0.35, 12.1, 5, [0.94, 0.94, 0.92], 0.2);
-          for (const ox of [-8, 0, 8]) {
-            w.addBox(sc + ox, -24, 0.16, 0.65, 5.1, 0.65, 6, [0.85, 0.85, 0.84], 0.2);
-            w.addBox(sc + ox, -21.5, 0.16, 1.1, 1.9, 0.8, 6, [0.80, 0.10, 0.08], 0.2);
-          }
-          // Totem tiang harga BBM
-          w.addBox(sc - 15, -17.2, 0.16, 1.6, 7.6, 0.55, nuit ? 5 : 6, [0.84, 0.10, 0.08], 0.2);
-          w.objet();
-          return;
+        if (jctDist(sc) > 32) { buildSpbu(w, sc, sg, nuit); return; }
+      } else if (sg > 0 && blk % 3 === 1) {
+        const sc = S0 + 52;
+        if (jctDist(sc) > 26) {
+          buildIndomaret(w, sc, sg, nuit);
+          reservedStart = sc - 16; reservedEnd = sc + 16;
+        }
+      } else if (sg < 0 && blk % 4 === 1) {
+        const sc = S0 + 58;
+        if (jctDist(sc) > 26) {
+          buildAlfamart(w, sc, sg, nuit);
+          reservedStart = sc - 16; reservedEnd = sc + 16;
         }
       }
-      // Deretan Ruko Jogja, toko, kafe & baliho di sepanjang Ring Road
+
+      // Urban Yogyakarta Ruko Jogja, cafes, Warmindo & roadside billboards
       let s = S0 + 10 + rng() * 3;
       for (let g = 0; g < 6 && s < S0 + 105; g++) {
-        let wd = 13 + rng() * 11;
+        let wd = 13 + rng() * 10;
         if (s + wd > S0 + 110) wd = S0 + 110 - s;
         if (wd < 9) break;
         const sc = s + wd * 0.5;
-        if (jctDist(sc) < 24) { s += wd + 4; continue; }
-        const floors = rng() < 0.22 ? 4 : (rng() < 0.55 ? 2 : 3);
+        if (jctDist(sc) < 24 || (sc > reservedStart && sc < reservedEnd)) { s += wd + 4; continue; }
+        const floors = rng() < 0.24 ? 4 : (rng() < 0.55 ? 2 : 3);
         const H = floors * 3.4 + 0.8, depth = 11 + rng() * 5, col = pick(rng, RUKO), seed = rng();
         w.objet('ruko', sc, dF);
-        w.addBox(sc, dF + sg * depth * 0.5, 0.16, wd, H, depth, rng() < 0.5 ? 0 : 1, col, seed, floors, Math.floor(rng() * 5));
-        // Atap genteng limasan khas Jogja pada sebagian ruko
-        if (floors <= 3 && rng() < 0.65) {
+        w.addBox(sc, dF + sg * depth * 0.5, 0.16, wd, H, depth, rng() < 0.55 ? 0 : 1, col, seed, floors, Math.floor(rng() * 5));
+        if (floors <= 3 && rng() < 0.68) {
           w.addBox(sc, dF + sg * depth * 0.5, H + 0.1, wd + 0.8, 2.2 + rng() * 1.1, depth + 0.8, 14, pick(rng, ATAP), seed);
         }
-        // Kanopi/tenda toko & papan nama warung/toko
         w.addBox(sc, dF - sg * 0.9, 3.1, wd * 0.72, 0.16, 1.9, 8, pick(rng, KAIN), rng());
         if (nuit || rng() < 0.55) {
           const nc = pick(rng, [[1.0, 0.78, 0.18], [0.15, 0.85, 0.52], [1.0, 0.24, 0.20], [0.18, 0.72, 1.0]]);
           w.addBox(sc, dF - sg * 0.08, 3.65, wd * 0.58, 0.75, 0.14, 5, nuit ? nc : nc.map(c => c * 0.65), 0.3);
         }
         w.objet();
-        // Sesekali baliho besar pinggir Ring Road
-        if (rng() < 0.25) {
+        if (rng() < 0.24) {
           w.objet('baliho', sc + wd * 0.45, sg * 15.8);
           w.addBox(sc + wd * 0.45, sg * 15.8, 0.16, 0.35, 8.2, 0.35, 6, METAL, 0.2);
           w.addBox(sc + wd * 0.45, sg * 15.8, 5.6, 5.2, 3.2, 0.24, nuit ? 5 : 6, pick(rng, [lin('#e8b824'), lin('#1d6ca8'), lin('#d43428'), lin('#1e7e4a')]), rng());
@@ -2647,9 +2733,10 @@ function makeJogja(nuit) {
       marcheurs(w, time, 2400, 29, 26, -15.6, -16.4, (s, d) => this.sol(w, s, d), 0, 0.85);
       marcheurs(w, time, 2400, 31, 22, 15.6, 16.4, (s, d) => this.sol(w, s, d), 2000000, 0.85);
     },
-    parkedNear(w, out) { return []; }, // Keep Jalur Cepat & Jalur Lambat clean for racing!
+    parkedNear(w, out) { return []; },
   };
 }
+
 const JG = makeJogja(false);
 const JM = makeJogja(true);
 
