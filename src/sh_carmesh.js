@@ -347,7 +347,7 @@ void main(){
     col+=(e2*.32+vec3(.075,.059,.052))*rollLine*(1.-rough)*aoR;
     col += streetCoat(R,nW,ndv,vWorld.y)*aoR*(1.-.53*rough);
     // Le galbe des ailes au-dessus des roues prend un petit filet du ciel.
-    if (hasUV < 0.5 && ax>.82 && vRest.y<.845) {
+    if (false && ax>.82 && vRest.y<.845) {
       float arch = length(vec2(vRest.z-(vRest.z>0.?1.4:-1.38),vRest.y-.345));
       float curve = 1.-smoothstep(.003,.025+aa,abs(arch-.418));
       col += curve*(.48+.52*nW.y)*smoothstep(.51,.93,abs(n.x))*
@@ -362,7 +362,7 @@ void main(){
     float edgeHood=max(bp.x-.742,abs(bp.z-1.491)-.643);
     float cut=abs(n.x)>.54&&bp.x>.8?abs(edgeSide):
       (n.y>.46&&bp.y>.8?min(abs(edgeDeck),abs(edgeHood)):1.);
-    float cov=min(1.,.005/(.001+gPx))*(1.0-hasUV);
+    float cov=0.0;
     float seam=(1.-smoothstep(.001,.004+aa,cut))*cov;
     float bevel=(1.-smoothstep(.001,.004+aa,abs(cut-.007)))*cov;
     col=mix(col,vec3(.004)*amb,seam*.91);

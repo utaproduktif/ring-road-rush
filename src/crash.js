@@ -2563,6 +2563,7 @@ export class Crash {
     // mesure : rien ne doit se dessiner sous la route
     if (this.on) { for (const b of this.bodies) if (!b.sleep && lowest(b, w) < -0.30) this.stats.sousLeSol++; if (this.playerDyn && lowest(pb, w) < -0.30) this.stats.sousLeSol++; }
     // fondu de remise sur la route
+    if (this.noAutoRespawn && this.playerDyn) { this.fadePhase = 0; this.fade = 0; return; }
     if (this.fadePhase === 1) { this.fade = Math.min(1, this.fade + dtReal / 0.30); if (this.fade >= 1) { this.replace(); this.fadePhase = 2; } }
     else if (this.fadePhase === 2) { this.fade = Math.max(0, this.fade - dtReal / 0.45); if (this.fade <= 0) this.fadePhase = 0; }
     // coincée contre une épave sans élan : même remise en douceur

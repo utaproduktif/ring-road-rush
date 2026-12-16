@@ -21,7 +21,7 @@ import { visible, visibleTrees, reflectedBoxes, REFLECTION_MARGIN } from './visi
 import { Sound } from './audio.js';
 // >>> MAILLAGE
 import { CarMesh } from './carmesh.js';
-import { TrafficMeshes } from './traffic_mesh.js';
+import { TrafficMeshes, INDO_PAINTS } from './traffic_mesh.js';
 // <<< MAILLAGE
 // >>> POINTS
 import { Score } from './score.js';
@@ -1183,7 +1183,7 @@ function dessinerEngins() {
   pr.set('uEnv', 2); pr.set('uEnvOn', ENV.on ? 1 : 0); pr.set('uPhares', PHARES);
   const meshEngs = [];
   for (const e of engList) {
-    if (trafficMeshes && !e.body && trafficMeshes.get(e.type)) { meshEngs.push(e); continue; }
+    if (trafficMeshes && trafficMeshes.get(e.type)) { meshEngs.push(e); continue; }
     const E = ENGINS[e.type], X = e.body;
     pr.set('uType', NUM[e.type]); pr.set('uTir', e.tir);
     pr.set('uBoxC', 0, E.hy * 0.5 + 0.08, (E.z0 + E.z1) * 0.5); pr.set('uBoxH', E.hx + 0.34, E.hy * 0.5 + 0.14, (E.z1 - E.z0) * 0.5 + 0.12);      // DÉTAILS : 12 cm de plus en haut (avertisseurs, gyrophare)
@@ -1226,12 +1226,19 @@ function dessinerEngins() {
     for (const e of meshEngs) {
       const m = trafficMeshes.get(e.type);
       const b = world.road.at(e.s, tA);
-      const ex = b.x + Math.cos(b.th) * e.d - ox, ey = world.sol(e.s, e.d), ez = b.z - Math.sin(b.th) * e.d - oz;
-      if (!visible(VIEW, ex, ey, ez, 7.5)) continue;
-      const ep = (MX && MX.roadSlope) ? Math.atan(MX.roadSlope(e.s)) * (e.dir || 1) : 0;
+      let ex, ey, ez, rotM;
+      if (e.body) {
+        const o = crash.pose(e.body, { pos: ePos, rot: eRot2 });
+        ex = o.pos[0]; ey = o.pos[1]; ez = o.pos[2]; rotM = o.rot;
+      } else {
+        ex = b.x + Math.cos(b.th) * e.d - ox; ey = world.sol(e.s, e.d); ez = b.z - Math.sin(b.th) * e.d - oz;
+        const ep = (MX && MX.roadSlope) ? Math.atan(MX.roadSlope(e.s)) * (e.dir || 1) : 0;
+        rotM = carMatrix(e.heading, 0, ep, eRot2);
+      }
+      if (!visible(VIEW, ex, ey, ez, 8.5)) continue;
       const stMode = e.type === 'polisi' ? 1 : (e.type === 'fortuner' ? 2 : (e.type === 'alphard' && e.escort ? 3 : 0));
       mpr.set('uCarPos', ex, ey, ez);
-      mpr.set('uCarRot', carMatrix(e.heading, 0, ep, eRot2));
+      mpr.set('uCarRot', rotM);
       mpr.set('uCarRoad', e.s, e.d, b.th, e.wheel % (Math.PI * 2));
       mpr.set('uCarState', e.brake || 0, 0, e.v, 0);
       mpr.set('uStrobe', stMode);
@@ -1396,10 +1403,16 @@ function render() {
   P.car.set('uEnv', 2); P.car.set('uEnvOn', ENV.on ? 1 : 0);
   P.car.set('uBoxC', 0, 0.78, 0); P.car.set('uBoxH', 1.09, 0.80, 2.50);
   heros = null;
-  for (const c of drawList) {
+  const regMeshCars = [];
+  for (let ci = 0; ci < drawList.length; ci++) {
+    const c = drawList[ci];
     // >>> MAILLAGE
     if (c.hero && heroMesh.ready) { heros = c; continue; }
     // <<< MAILLAGE
+    if (trafficMeshes) {
+      const rm = trafficMeshes.getRegular(Math.round((c.shape ? c.shape[2] * 100 : ci) + ci));
+      if (rm) { regMeshCars.push({ c, m: rm, idx: ci }); continue; }
+    }
     if (!c.dynPos) {
       const b = world.road.at(c.s, tA);
       const x = b.x + Math.cos(b.th) * c.d - ox, z = b.z - Math.sin(b.th) * c.d - oz;
@@ -1420,6 +1433,42 @@ function render() {
   // >>> ENGINS
   if (engList.length) dessinerEngins();
   // <<< ENGINS
+  // Ring Road Rush V4: 100% Real 3D Hand-Modeled Regular Traffic & Crashed Cars (Zero Boxy SDF Cars!)
+  if (regMeshCars.length) {
+    const mpr = heroMesh.prog;
+    setCommon(mpr);
+    mpr.set('uEnv', 2); mpr.set('uEnvOn', ENV.on ? 1 : 0);
+    mpr.set('uShadowOn', 0); mpr.set('uShadow', 4); mpr.set('uDmgOn', 0); mpr.set('uVitre', 0);
+    mpr.set('uTime', time); mpr.set('uStrobe', 0);
+    gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+    const tmpPose = { pos: [0, 0, 0], rot: new Float32Array(9) };
+    for (const item of regMeshCars) {
+      const c = item.c, rm = item.m;
+      let cx, cy, cz, rotM;
+      if (c.dynPos && c.body) {
+        const o = crash.pose(c.body, tmpPose);
+        cx = o.pos[0]; cy = o.pos[1]; cz = o.pos[2]; rotM = o.rot;
+      } else {
+        const b = world.road.at(c.s, tA);
+        cx = b.x + Math.cos(b.th) * c.d - ox;
+        cy = c.y || world.sol(c.s, c.d);
+        cz = b.z - Math.sin(b.th) * c.d - oz;
+        rotM = carMatrix(c.heading, c.roll || 0, c.pitch || 0, carRot);
+      }
+      if (!visible(VIEW, cx, cy, cz, 5.5)) continue;
+      const pCol = INDO_PAINTS[Math.abs(Math.round((c.shape ? c.shape[2] * 37 : item.idx) + item.idx)) % INDO_PAINTS.length];
+      mpr.set('uCarPos', cx, cy, cz);
+      mpr.set('uCarRot', rotM);
+      mpr.set('uCarRoad', c.s, c.d, c.th || 0, (c.wheel || 0) % (Math.PI * 2));
+      mpr.set('uCarState', c.brake || 0, c.steer || 0, c.v || 0, 0);
+      mpr.set('uPaint', pCol[0], pCol[1], pCol[2]);
+      mpr.set('uPaint2', pCol[0], pCol[1], pCol[2]);
+      rm.drawOpaque({ wheel: c.wheel || 0, steer: c.steer || 0 }, null, pCol);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.SRC_ALPHA); gl.depthMask(false);
+      rm.drawGlass(null);
+      gl.depthMask(true); gl.disable(gl.BLEND);
+    }
+  }
   gl.disable(gl.CULL_FACE);
   // >>> MAILLAGE
   if (heros) drawHeroMesh(heros, 0);
@@ -1755,7 +1804,7 @@ var selecteur;
   }
 }
 // <<< MONDES
-hint.textContent = MONDE.ring ? (isTouch ? 'Miringkan / geser untuk belok · 1 jari gas · 2 jari rem · GASPOL nitro' : '↑/W Gas · ←→ Belok · Spasi Rem/Ngepot · Shift 🔥 Gaspol · B Ganti Mobil/Motor · Tab Sore/Malam') : isTouch
+hint.textContent = MONDE.ring ? (isTouch ? 'Touch buttons to Steer · Gas · Brake · Nitro' : 'WASD / Arrows Drive · Space Drift · Shift Nitro · Tab Day/Night') : isTouch
   ? (window.isSecureContext && !tilt.off ? 'Tilt your phone to steer · one finger to accelerate · two to brake' : 'One finger to accelerate · swipe to steer · two fingers to brake')
   : 'Arrows to drive · Brake + turn to drift · J junctions · Tab worlds · V demo';      // MONDES : N ; PARTIE : P
 if (Q.get('hud') !== '0' && !CAP && !DEMO_OK) hint.classList.add('on');
