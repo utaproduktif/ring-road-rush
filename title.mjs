@@ -12,7 +12,7 @@ let selMonde = (q.get('monde') === 'jogja_malam' || localStorage.getItem('rrr_mo
 if (!document.querySelector('link[href*="title.css"]')) {
   const lk = document.createElement('link');
   lk.rel = 'stylesheet';
-  lk.href = './src/title.css?v=6';
+  lk.href = './src/title.css?v=7';
   document.head.appendChild(lk);
 }
 
@@ -53,7 +53,7 @@ root.innerHTML = `
   <section class="t-grid" id="t-grid">
     ${VEHICULES.map(v => `
       <button type="button" class="t-card ${v.id === selVeh ? 'on' : ''}" data-veh="${v.id}">
-        <img class="t-card-img" src="./${v.thumb}?v=6" alt="${v.nom}" loading="eager" />
+        <img class="t-card-img" src="./${v.thumb}?v=7" alt="${v.nom}" loading="eager" />
         <div class="t-card-foot">
           <span class="t-card-name">${v.nom}</span>
           <span class="t-card-spd">MAX ${v.maxKmh} KM/H</span>

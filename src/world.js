@@ -1400,6 +1400,11 @@ export class World {
     p.s += p.v * Math.cos(p.yaw) * dt / Math.max(0.5, 1 - a.k * p.d);
     if (p.s > sLimite && p.s - sLimite < 3.0) { p.s = Math.max(sLimite, p.s - p.v * dt); p.v = Math.min(p.v, vLimite); }
     p.scrape = 0;
+    if (MONDE.ring && jctDist(p.s) > 19.0) {
+      // Physical Ring Road Center Median guardrail (d in [-0.95, +0.95])
+      if (p.d > -0.1 && p.d < 1.04) { p.d = 1.04; p.yaw = Math.max(0, p.yaw); p.scrape = 0.7; }
+      else if (p.d <= -0.1 && p.d > -1.04) { p.d = -1.04; p.yaw = Math.min(0, p.yaw); p.scrape = 0.7; }
+    }
     const alat = p.v * yr + p.v * p.v * a.k;
     p.alat += (alat - p.alat) * (1 - Math.exp(-dt * 7));
     // Suspension amortie. Masse transférée au freinage et au contre-braquage.

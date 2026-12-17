@@ -28,7 +28,7 @@ if (cover) document.documentElement.classList.add('cover');
 if (!startParams.has('cap') && !startParams.has('source')) {
   const entry = document.createElement('link');
   entry.rel = 'modulepreload';
-  entry.href = './pilotage.js?v=cd1ba1e4313bde';
+  entry.href = './pilotage.js?v=5b0af071cb7f9f';
   document.head.append(entry);
 }
 </script>
@@ -262,10 +262,10 @@ if (!showTitle && !film && !query.has('cap') && query.get('hud') !== '0') {
 const box = document.getElementById('err');
 async function launch() {
   box.dataset.stage = 'Loading';
-  if (showTitle) return import('./title.mjs?v=6');
+  if (showTitle) return import('./title.mjs?v=7');
   if (film) return import('./capture/reel.js');
   if (query.has('cap') || query.has('source')) return import('./src/main.js');
-  const entry = './pilotage.js?v=cd1ba1e4313bde';
+  const entry = './pilotage.js?v=5b0af071cb7f9f';
   // Un échec réseau peut rester mémorisé pour toute la vie de la page.
   // Seul le téléchargement est repris, jamais une partie déjà initialisée.
   let engine;

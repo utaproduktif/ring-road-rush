@@ -2375,62 +2375,119 @@ function buildUnderpassBlock(w, S0, nuit) {
 }
 
 function buildIndomaret(w, sc, sg, nuit) {
-  // Unmistakable Indonesian INDOMARET convenience store with 3D parallax interior, tri-band Red/Blue/Yellow fascia & roadside totem!
+  // V4.2 3D Multi-Layered INDOMARET: FULL-HEIGHT photoreal storefront (style -35) + protruding tri-color canopy + pillars + totem!
   const dF = sg * 18.2;
   w.objet('indomaret', sc, dF);
-  // Crisp white 1-story storefront building (style 0 -> triggers 3D parallax stocked convenience store interior in sh_shop.js!)
-  w.addBox(sc, dF + sg * 5.2, 0.16, 14.5, 4.3, 10.4, 0, [0.92, 0.92, 0.90], 0.18, 1, 0);
-  // Bright white concrete parking apron
-  w.addBox(sc, dF - sg * 1.4, 0.16, 15.0, 0.12, 3.2, 6, [0.74, 0.74, 0.72], 0.2);
-  // Overhanging signature INDOMARET horizontal tri-band fascia (style 35: Red / Blue / Yellow + INDOMARET wordmark!)
-  w.addBox(sc, dF - sg * 0.45, 3.45, 15.0, 1.35, 1.15, 6, [0.02, 0.18, 0.62], 0.1, -35, 0);
-  // Clean white roof parapet cap above fascia
-  w.addBox(sc, dF + sg * 5.2, 4.46, 14.6, 0.45, 10.6, 6, [0.88, 0.88, 0.86], 0.15);
-  // Illuminated roadside INDOMARET pole totem right beside the road!
-  const dt = sg * 15.4;
-  w.addBox(sc - 5.8, dt, 0.16, 0.28, 6.4, 0.28, 6, [0.76, 0.76, 0.78], 0.2);
-  w.addBox(sc - 5.8, dt, 4.85, 0.42, 1.75, 2.2, 6, [0.02, 0.18, 0.62], 0.1, -35, 1);
-  // Parked scooter silhouettes in front of Indomaret
-  for (const ox of [-2.4, 0.8, 3.2]) {
-    w.addBox(sc + ox, dF - sg * 1.6, 0.28, 0.65, 0.95, 1.55, 6, [0.10, 0.11, 0.14], 0.3);
+  // Tiled forecourt parking plinth
+  w.addBox(sc, dF - sg * 1.4, 0.16, 15.2, 0.16, 3.4, 6, [0.68, 0.67, 0.65], 0.2);
+  // FULL-HEIGHT photoreal Indomaret storefront building (style -35!)
+  w.addBox(sc, dF + sg * 5.0, 0.16, 14.4, 4.9, 10.0, 6, [0.92, 0.92, 0.90], 0.2, -35, 0);
+  // Protruding 3D Indomaret roof canopy overhang with crisp Red / Blue / Yellow fascia bands!
+  w.addBox(sc, dF - sg * 0.65, 4.45, 15.2, 0.34, 1.65, 6, [0.84, 0.06, 0.08], 0.15);
+  w.addBox(sc, dF - sg * 0.65, 4.10, 15.2, 0.36, 1.68, 6, [0.02, 0.24, 0.68], 0.15);
+  w.addBox(sc, dF - sg * 0.65, 3.88, 15.2, 0.22, 1.70, 5, [0.98, 0.80, 0.04], 0.15);
+  // Terracotta pitched roof behind parapet
+  w.addBox(sc, dF + sg * 5.2, 5.05, 14.8, 1.9, 10.4, 14, [0.52, 0.20, 0.10], 0.2);
+  // 3 white steel porch columns supporting canopy
+  for (const ox of [-6.8, 0.0, 6.8]) {
+    w.addBox(sc + ox, dF - sg * 1.25, 0.24, 0.26, 3.70, 0.26, 6, [0.92, 0.92, 0.90], 0.1);
+  }
+  // Illuminated roadside INDOMARET pole totem
+  const dt = sg * 15.3;
+  w.addBox(sc - 6.2, dt, 0.16, 0.28, 6.8, 0.28, 6, [0.76, 0.78, 0.80], 0.2);
+  w.addBox(sc - 6.2, dt, 5.25, 0.45, 1.85, 2.35, 5, [0.04, 0.26, 0.74], 0.1);
+  w.addBox(sc - 6.2, dt, 6.08, 0.48, 0.28, 2.38, 5, [0.94, 0.12, 0.10], 0.1);
+  w.addBox(sc - 6.2, dt, 4.35, 0.48, 0.24, 2.38, 5, [0.98, 0.82, 0.06], 0.1);
+  // Parked scooters in front
+  for (const ox of [-3.2, 1.2, 3.6]) {
+    w.addBox(sc + ox, dF - sg * 1.9, 0.28, 0.62, 0.95, 1.55, 6, [0.12, 0.14, 0.18], 0.3);
   }
   w.objet();
 }
 
 function buildAlfamart(w, sc, sg, nuit) {
-  // Authentic Indonesian ALFAMART convenience store with 3D parallax interior, Crimson Red / Yellow / Blue fascia & totem!
+  // V4.2 3D Multi-Layered ALFAMART: FULL-HEIGHT photoreal storefront (style -36) + bold red-yellow-blue 3D canopy + pillars!
   const dF = sg * 18.2;
   w.objet('alfamart', sc, dF);
-  w.addBox(sc, dF + sg * 5.0, 0.16, 13.8, 4.2, 10.0, 0, [0.91, 0.90, 0.88], 0.42, 1, 1);
-  w.addBox(sc, dF - sg * 1.3, 0.16, 14.2, 0.12, 3.0, 6, [0.72, 0.72, 0.70], 0.2);
-  // Signature ALFAMART fascia (style 36: Red + Yellow + Blue + ALFAMART wordmark!)
-  w.addBox(sc, dF - sg * 0.45, 3.40, 14.4, 1.32, 1.12, 6, [0.80, 0.03, 0.05], 0.1, -36, 0);
-  w.addBox(sc, dF + sg * 5.0, 4.36, 14.0, 0.42, 10.2, 6, [0.86, 0.86, 0.84], 0.15);
-  // Roadside Alfamart totem
-  const dt = sg * 15.4;
-  w.addBox(sc + 5.5, dt, 0.16, 0.28, 6.2, 0.28, 6, [0.78, 0.10, 0.08], 0.2);
-  w.addBox(sc + 5.5, dt, 4.75, 0.42, 1.65, 2.1, 6, [0.80, 0.03, 0.05], 0.1, -36, 1);
+  w.addBox(sc, dF - sg * 1.4, 0.16, 14.8, 0.16, 3.4, 6, [0.68, 0.67, 0.65], 0.2);
+  // FULL-HEIGHT photoreal Alfamart storefront (style -36!)
+  w.addBox(sc, dF + sg * 5.0, 0.16, 14.2, 4.9, 10.0, 6, [0.92, 0.91, 0.89], 0.2, -36, 0);
+  // Protruding 3D Alfamart crimson red + yellow + blue fascia canopy
+  w.addBox(sc, dF - sg * 0.65, 4.35, 15.0, 0.52, 1.65, 6, [0.84, 0.04, 0.06], 0.15);
+  w.addBox(sc, dF - sg * 0.65, 3.98, 15.0, 0.24, 1.68, 5, [0.98, 0.80, 0.04], 0.15);
+  w.addBox(sc, dF - sg * 0.65, 3.80, 15.0, 0.18, 1.68, 6, [0.02, 0.22, 0.66], 0.15);
+  w.addBox(sc, dF + sg * 5.2, 5.05, 14.6, 1.85, 10.4, 14, [0.48, 0.18, 0.09], 0.2);
+  for (const ox of [-6.6, 6.6]) {
+    w.addBox(sc + ox, dF - sg * 1.25, 0.24, 0.26, 3.65, 0.26, 6, [0.90, 0.90, 0.88], 0.1);
+  }
+  const dt = sg * 15.3;
+  w.addBox(sc + 6.0, dt, 0.16, 0.28, 6.6, 0.28, 6, [0.80, 0.10, 0.08], 0.2);
+  w.addBox(sc + 6.0, dt, 5.15, 0.45, 1.80, 2.30, 5, [0.86, 0.05, 0.06], 0.1);
+  w.addBox(sc + 6.0, dt, 4.25, 0.48, 0.26, 2.34, 5, [0.98, 0.82, 0.04], 0.1);
   w.objet();
 }
 
 function buildSpbu(w, sc, sg, nuit) {
-  // Upgraded SPBU PERTAMINA: bold red canopy (style 37), glowing white soffit, 4 pump islands, rear shop & red-blue totem!
+  // V4.2 3D SPBU PERTAMINA PASTI PAS: Tall red cantilever canopy, clean tri-color fascia, 4 pump islands, full photoreal Bright Store!
   const dc = sg * 24.5;
   w.objet('spbu_pertamina', sc, dc);
-  // Main Pertamina canopy fascia (style 37: Red + Blue/Green Pertamina stripes + PERTAMINA lettering)
-  w.addBox(sc, dc, 5.45, 26.0, 1.45, 13.2, 6, [0.82, 0.04, 0.05], 0.2, -37, 0);
-  // Bright glowing white LED under-canopy ceiling soffit
-  w.addBox(sc, dc, 5.20, 25.0, 0.26, 12.2, 5, [0.98, 0.98, 0.96], 0.1);
-  // 4 steel canopy pillars + red/white fuel dispenser islands
-  for (const ox of [-9.0, -3.0, 3.0, 9.0]) {
-    w.addBox(sc + ox, dc, 0.16, 0.62, 5.1, 0.62, 6, [0.86, 0.86, 0.85], 0.2);
-    w.addBox(sc + ox, dc - sg * 2.4, 0.16, 1.25, 1.85, 0.78, 6, [0.82, 0.08, 0.06], 0.2);
-    w.addBox(sc + ox, dc - sg * 2.4, 1.45, 0.85, 0.42, 0.82, 5, [0.94, 0.96, 1.0], 0.1);
+  // Concrete forecourt pad
+  w.addBox(sc, dc, 0.16, 28.0, 0.14, 16.0, 6, [0.56, 0.56, 0.55], 0.2);
+  // Main bold red Pertamina fuel canopy + crisp white/blue/green trim strips
+  w.addBox(sc, dc, 5.55, 25.6, 1.35, 13.0, 6, [0.86, 0.04, 0.05], 0.15);
+  w.addBox(sc, dc - sg * 6.52, 5.95, 25.7, 0.26, 0.18, 5, [0.98, 0.98, 0.98], 0.1);
+  w.addBox(sc, dc - sg * 6.52, 5.65, 25.7, 0.18, 0.18, 5, [0.02, 0.32, 0.78], 0.1);
+  w.addBox(sc, dc - sg * 6.52, 5.45, 25.7, 0.16, 0.18, 5, [0.04, 0.58, 0.22], 0.1);
+  // Bright glowing white LED soffit under canopy
+  w.addBox(sc, dc, 5.26, 24.4, 0.24, 12.0, 5, [0.98, 0.98, 0.95], 0.1);
+  // 4 steel columns + detailed red/blue fuel dispenser islands + yellow bollards
+  for (const ox of [-8.8, -2.9, 2.9, 8.8]) {
+    w.addBox(sc + ox, dc, 0.22, 0.65, 5.15, 0.65, 6, [0.90, 0.90, 0.89], 0.15);
+    w.addBox(sc + ox, dc - sg * 2.5, 0.22, 1.30, 1.95, 0.82, 6, [0.84, 0.06, 0.06], 0.2);
+    w.addBox(sc + ox, dc - sg * 2.5, 1.50, 0.92, 0.48, 0.86, 5, [0.92, 0.96, 1.0], 0.1);
+    w.addBox(sc + ox - 1.05, dc - sg * 2.5, 0.22, 0.18, 0.85, 0.18, 6, [0.98, 0.80, 0.04], 0.2);
+    w.addBox(sc + ox + 1.05, dc - sg * 2.5, 0.22, 0.18, 0.85, 0.18, 6, [0.98, 0.80, 0.04], 0.2);
   }
-  // Rear Bright Store / SPBU office building with 3D parallax interior
-  w.addBox(sc, dc + sg * 10.5, 0.16, 16.0, 4.0, 7.0, 0, [0.90, 0.90, 0.88], 0.3, 1, 2);
-  // Tall illuminated Pertamina red-blue price totem
-  w.addBox(sc - 15.5, sg * 16.8, 0.16, 1.7, 8.2, 0.58, 6, [0.84, 0.06, 0.06], 0.2, -37, 1);
+  // Full-height photoreal SPBU Pertamina Bright Store behind canopy (style -37!)
+  w.addBox(sc, dc + sg * 10.6, 0.16, 17.5, 5.2, 7.6, 6, [0.92, 0.92, 0.90], 0.2, -37, 0);
+  // Tall illuminated Pertamina red-blue price totem at road edge
+  w.addBox(sc - 15.0, sg * 16.5, 0.16, 1.85, 9.2, 0.68, 6, [0.86, 0.05, 0.06], 0.15);
+  w.addBox(sc - 15.0, sg * 16.1, 7.2, 1.55, 2.8, 0.14, 5, [0.98, 0.98, 0.96], 0.1);
+  w.addBox(sc - 15.0, sg * 16.1, 4.4, 1.55, 1.6, 0.14, 5, [0.04, 0.34, 0.82], 0.1);
+  w.objet();
+}
+
+function buildGacoan(w, sc, sg, nuit) {
+  // V4.2 3D MIE GACOAN JOGJA: Photoreal facade (-31) + industrial pergola dining terrace + glowing pink/cyan neon box!
+  const dF = sg * 18.4;
+  w.objet('mie_gacoan', sc, dF);
+  w.addBox(sc, dF - sg * 1.6, 0.16, 16.5, 0.16, 3.8, 6, [0.32, 0.30, 0.28], 0.2);
+  w.addBox(sc, dF + sg * 5.2, 0.16, 15.8, 5.6, 10.4, 6, [0.22, 0.22, 0.25], 0.2, -31, 0);
+  // Dark steel protruding dining terrace pergola
+  w.addBox(sc, dF - sg * 1.4, 3.65, 16.0, 0.24, 3.2, 6, [0.12, 0.13, 0.16], 0.2);
+  for (const ox of [-7.4, -2.5, 2.5, 7.4]) {
+    w.addBox(sc + ox, dF - sg * 2.8, 0.24, 0.20, 3.45, 0.20, 6, [0.14, 0.15, 0.18], 0.2);
+  }
+  // Signature glowing Pink & Cyan Mie Gacoan rooftop neon sign!
+  w.addBox(sc, dF - sg * 0.2, 5.85, 10.8, 1.15, 0.42, 5, [0.98, 0.12, 0.56], 0.15);
+  w.addBox(sc, dF - sg * 0.2, 5.20, 11.2, 0.22, 0.46, 5, [0.06, 0.88, 0.98], 0.15);
+  w.addBox(sc, dF + sg * 5.2, 5.75, 16.2, 1.8, 10.8, 14, [0.24, 0.25, 0.28], 0.2);
+  w.objet();
+}
+
+function buildJogjaEatery(w, sc, sg, nuit, isGudeg) {
+  // V4.2 3D WARMINDO BURJO (-32) / GUDEG JOGJA (-33) with Javanese 2-tier terracotta Limasan/Joglo roof!
+  const dF = sg * 18.2;
+  w.objet(isGudeg ? 'gudeg_jogja' : 'warmindo_burjo', sc, dF);
+  w.addBox(sc, dF + sg * 4.6, 0.16, 13.6, 4.4, 9.2, 6, [0.85, 0.82, 0.76], 0.2, isGudeg ? -33 : -32, 0);
+  // 2-tier Javanese terracotta tile Limasan/Joglo roof overhang!
+  w.addBox(sc, dF + sg * 4.2, 4.45, 15.0, 1.75, 11.2, 14, [0.56, 0.21, 0.10], 0.2);
+  w.addBox(sc, dF + sg * 4.6, 5.85, 7.6, 1.95, 5.8, 14, [0.62, 0.24, 0.11], 0.2);
+  // Timber porch pillars + bright illuminated Indonesian spanduk sign
+  for (const ox of [-5.8, -1.9, 1.9, 5.8]) {
+    w.addBox(sc + ox, dF - sg * 0.9, 0.20, 0.24, 3.6, 0.24, 6, [0.34, 0.20, 0.10], 0.2);
+  }
+  w.addBox(sc, dF - sg * 1.05, 3.75, 9.6, 0.88, 0.22, 5, isGudeg ? [0.98, 0.72, 0.10] : [0.12, 0.86, 0.38], 0.15);
   w.objet();
 }
 
@@ -2503,23 +2560,70 @@ function buildHalteTransJogja(w, sc, sg, nuit) {
   w.objet();
 }
 
+function buildMedianTengah(w, S0, nuit) {
+  // V4.2 AUTHENTIC RING ROAD YOGYAKARTA PHYSICAL 3D CENTER MEDIAN (d = 0)!
+  // Separates opposite directions with black-white kanstin curbs, green grass/shrubs, double-arm PJU lamps & underpass divider!
+  for (let s = S0 + 4; s < S0 + 120; s += 8) {
+    if (jctDist(s) < 22) continue;
+    if (inUnderpass(s)) {
+      // Sleek concrete New Jersey tunnel center divider barrier + amber reflectors
+      w.objet('median_tunnel', s, 0);
+      w.addBox(s, 0, -0.02, 8.0, 0.72, 0.62, 6, [0.58, 0.58, 0.56], 0.2);
+      w.addBox(s, 0, 0.72, 0.24, 0.18, 0.24, 5, [1.0, 0.72, 0.04], 0.1);
+      w.objet();
+      continue;
+    }
+    w.objet('median_tengah', s, 0);
+    // Alternating black & white kanstin curb blocks (signature Ring Road Jogja!)
+    const isWhite = (Math.floor(s / 4) % 2) === 0;
+    const cA = isWhite ? [0.88, 0.87, 0.84] : [0.06, 0.06, 0.07];
+    const cB = isWhite ? [0.06, 0.06, 0.07] : [0.88, 0.87, 0.84];
+    w.addBox(s - 2.0, 0, 0.0, 4.0, 0.34, 1.04, 6, cA, 0.2);
+    w.addBox(s + 2.0, 0, 0.0, 4.0, 0.34, 1.04, 6, cB, 0.2);
+    // Lush green grass planter strip on top of center median
+    w.addBox(s, 0, 0.34, 7.9, 0.16, 0.84, 6, [0.06, 0.26, 0.05], 0.3);
+    // Ornamental median shrubs / bougainvillea every 16m
+    if (Math.floor(s / 8) % 2 === 0) {
+      w.addBox(s, 0, 0.48, 2.2, 0.62, 0.68, 7, [0.08, 0.30, 0.07], 0.4);
+      if (Math.floor(s / 16) % 2 === 0) {
+        w.addBox(s + 0.6, 0, 0.92, 0.85, 0.28, 0.55, 7, [0.86, 0.14, 0.42], 0.3); // pink bougainvillea accent!
+      }
+    }
+    // Iconic Yogyakarta DOUBLE-ARM PJU streetlamp right on the center median every 32m!
+    if (Math.floor(s / 8) % 4 === 1) {
+      w.addBox(s, 0, 0.34, 0.20, 7.8, 0.20, 6, [0.58, 0.60, 0.64], 0.2);
+      w.addBox(s, 0, 7.95, 0.16, 0.16, 3.8, 6, [0.58, 0.60, 0.64], 0.2);
+      w.addBox(s, -1.85, 7.82, 0.34, 0.14, 0.65, nuit ? 5 : 6, nuit ? [1.0, 0.84, 0.52] : [0.86, 0.88, 0.90], 0.1);
+      w.addBox(s,  1.85, 7.82, 0.34, 0.14, 0.65, nuit ? 5 : 6, nuit ? [1.0, 0.84, 0.52] : [0.86, 0.88, 0.90], 0.1);
+    }
+    // Yellow-black chevron nose near intersection openings
+    if (jctDist(s) < 28) {
+      w.addBox(s, 0, 0.34, 0.55, 0.95, 0.92, 6, [0.96, 0.78, 0.04], 0.2, -38, 0);
+    }
+    w.objet();
+  }
+}
+
 function buildPembatasJalur(w, S0, nuit) {
-  // Physical 3D Pembatas Jalur Cepat / Jalur Lambat concrete island curbs (d = +-8.65m)
-  // with yellow-black chevron noses (-38) & blue JALUR CEPAT | JALUR LAMBAT signs (-39)
+  // V4.2 CONTINUOUS 3D PEMBATAS JALUR CEPAT / JALUR LAMBAT (d = +-8.55m)!
   for (const sg of [-1, 1]) {
-    const d = sg * 8.65;
-    for (let s = S0 + 24; s < S0 + 108; s += 42) {
-      if (jctDist(s) < 28 || inUnderpass(s)) continue;
+    const d = sg * 8.55;
+    for (let s = S0 + 6; s < S0 + 116; s += 10) {
+      if (jctDist(s) < 24 || inUnderpass(s)) continue;
       w.objet('pembatas_jalur', s, d);
-      // Raised kanstin concrete island body
-      w.addBox(s, d, 0.14, 30.0, 0.34, 1.25, 6, [0.68, 0.67, 0.64], 0.2);
-      // Yellow-black chevron impact nose at leading end (style -38)
-      w.addBox(s - 15.2, d, 0.16, 0.55, 0.92, 1.05, 6, [0.95, 0.78, 0.05], 0.2, -38, 0);
-      // Blue JALUR CEPAT | JALUR LAMBAT reflective signpost
-      w.addBox(s - 14.8, d, 0.16, 0.14, 2.45, 0.14, 6, [0.74, 0.76, 0.78], 0.2);
-      w.addBox(s - 14.8, d, 2.10, 0.18, 0.68, 1.18, 6, [0.05, 0.32, 0.72], 0.2, -39, 0);
-      // Solar yellow cat's-eye reflector on top
-      w.addBox(s - 14.8, d, 2.52, 0.22, 0.18, 0.22, 25, [1.0, 0.72, 0.04], 0.3, 1.6, 0.5);
+      // Alternating black-white kanstin curb segments
+      const isW = (Math.floor(s / 5) % 2) === 0;
+      w.addBox(s - 2.5, d, 0.08, 5.0, 0.36, 1.46, 6, isW ? [0.86, 0.85, 0.82] : [0.06, 0.06, 0.07], 0.2);
+      w.addBox(s + 2.5, d, 0.08, 5.0, 0.36, 1.46, 6, isW ? [0.06, 0.06, 0.07] : [0.86, 0.85, 0.82], 0.2);
+      // Raised green planter hedge on top of divider island
+      w.addBox(s, d, 0.42, 9.8, 0.28, 1.10, 7, [0.07, 0.27, 0.06], 0.3);
+      // Yellow-black chevron nose + tall blue JALUR CEPAT | JALUR LAMBAT signpost at block openings
+      if (s < S0 + 18 || jctDist(s) < 32) {
+        w.addBox(s - 4.8, d, 0.16, 0.52, 0.96, 1.15, 6, [0.96, 0.78, 0.04], 0.2, -38, 0);
+        w.addBox(s - 4.4, d, 0.16, 0.14, 2.75, 0.14, 6, [0.76, 0.78, 0.80], 0.2);
+        w.addBox(s - 4.4, d, 2.25, 0.18, 0.74, 1.32, 6, [0.04, 0.32, 0.76], 0.2, -39, 0);
+        w.addBox(s - 4.4, d, 2.72, 0.22, 0.18, 0.22, 25, [1.0, 0.72, 0.04], 0.3, 1.6, 0.5);
+      }
       w.objet();
     }
   }
@@ -2620,6 +2724,7 @@ function makeJogja(nuit) {
       const S0 = b * 120;
       this.sideJogja(w, b, -1);
       buildUnderpassBlock(w, S0, nuit);
+      buildMedianTengah(w, S0, nuit);
       buildPembatasJalur(w, S0, nuit);
       for (let s = S0 + 8; s < S0 + 120; s += 32) {
         if (jctDist(s) < 18 || inUnderpass(s)) continue;
@@ -2654,12 +2759,13 @@ function makeJogja(nuit) {
           }
           w.objet();
         } else if (sm === 960) {
-          // PAKUWON MALL CONDONGCATUR: glass podium + hotel tower + glowing cornice
+          // V4.2 PAKUWON MALL JOGJA: Photoreal glass podium (style -30) + cantilevered entrance canopy + Marriott tower!
           w.objet('pakuwon_mall', S - 25, -36);
-          w.addBox(S - 25, -36, 0.16, 70, 22, 28, 2, lin('#587688'), 0.4, 6, 1);
-          w.addBox(S - 10, -44, 22, 32, 36, 22, 3, lin('#4c6c80'), 0.2, 10, 2);
-          w.addBox(S - 25, -21.8, 15.0, 26, 2.2, 0.45, 5, [1.0, 0.78, 0.22], 0.2);
-          w.addBox(S - 25, -21.8, 22.0, 68, 0.55, 0.45, 5, [0.95, 0.88, 0.68], 0.1);
+          w.addBox(S - 25, -36, 0.16, 68, 22, 26, 6, [0.85, 0.88, 0.92], 0.2, -30, 0);
+          w.addBox(S - 25, -22.2, 4.6, 28, 0.65, 5.2, 6, [0.22, 0.24, 0.28], 0.2); // porte-cochere canopy
+          w.addBox(S - 10, -44, 22, 30, 36, 22, 3, lin('#4c6c80'), 0.2, 10, 2);
+          w.addBox(S - 25, -22.8, 16.5, 28, 2.2, 0.45, 5, [1.0, 0.78, 0.22], 0.2);
+          w.addBox(S - 25, -22.8, 22.0, 68, 0.65, 0.45, 5, [0.98, 0.90, 0.68], 0.1);
           w.objet();
         } else if (sm === 1440) {
           // MAGUWOHARJO STADIUM: 4 tall floodlight towers
@@ -2772,12 +2878,24 @@ function makeJogja(nuit) {
           buildAlfamart(w, sc, sg, nuit);
           reservedStart = sc - 16; reservedEnd = sc + 16;
         }
+      } else if (sg > 0 && blk % 3 === 2) {
+        const sc = S0 + 62;
+        if (jctDist(sc) > 26 && !inUnderpass(sc)) {
+          buildGacoan(w, sc, sg, nuit);
+          reservedStart = sc - 16; reservedEnd = sc + 16;
+        }
+      } else if (sg < 0 && blk % 3 === 0 && blk > 0) {
+        const sc = S0 + 54;
+        if (jctDist(sc) > 26 && !inUnderpass(sc)) {
+          buildJogjaEatery(w, sc, sg, nuit, (blk % 6) === 0);
+          reservedStart = sc - 15; reservedEnd = sc + 15;
+        }
       }
 
-      // Urban Yogyakarta Ruko Jogja, cafes, Warmindo & roadside billboards
+      // V4.2 3D Multi-Layered Yogyakarta Ruko Rows (balcony slabs, pilasters, terracotta genteng roofs, toren air & glowing signboards!)
       let s = S0 + 10 + rng() * 3;
       for (let g = 0; g < 6 && s < S0 + 105; g++) {
-        let wd = 13 + rng() * 10;
+        let wd = 13 + rng() * 9;
         if (s + wd > S0 + 110) wd = S0 + 110 - s;
         if (wd < 9) break;
         const sc = s + wd * 0.5;
@@ -2785,15 +2903,25 @@ function makeJogja(nuit) {
         const floors = rng() < 0.24 ? 4 : (rng() < 0.55 ? 2 : 3);
         const H = floors * 3.4 + 0.8, depth = 11 + rng() * 5, col = pick(rng, RUKO), seed = rng();
         w.objet('ruko', sc, dF);
+        // Main photoreal building mass
         w.addBox(sc, dF + sg * depth * 0.5, 0.16, wd, H, depth, rng() < 0.55 ? 0 : 1, col, seed, floors, Math.floor(rng() * 5));
-        if (floors <= 3 && rng() < 0.68) {
-          w.addBox(sc, dF + sg * depth * 0.5, H + 0.1, wd + 0.8, 2.2 + rng() * 1.1, depth + 0.8, 14, pick(rng, ATAP), seed);
+        // Protruding 3D concrete balcony / canopy overhang slab at 2nd floor (instant 3D shadow depth!)
+        w.addBox(sc, dF - sg * 0.65, 3.55, wd + 0.4, 0.36, 1.55, 6, [0.76, 0.75, 0.72], 0.2);
+        // Vertical architectural concrete pilasters flanking shophouse bays
+        for (const px of [-wd * 0.48, 0.0, wd * 0.48]) {
+          w.addBox(sc + px, dF - sg * 0.22, 0.16, 0.42, H, 0.46, 6, [0.80, 0.79, 0.76], 0.2);
         }
-        w.addBox(sc, dF - sg * 0.9, 3.1, wd * 0.72, 0.16, 1.9, 8, pick(rng, KAIN), rng());
-        if (nuit || rng() < 0.55) {
-          const nc = pick(rng, [[1.0, 0.78, 0.18], [0.15, 0.85, 0.52], [1.0, 0.24, 0.20], [0.18, 0.72, 1.0]]);
-          w.addBox(sc, dF - sg * 0.08, 3.65, wd * 0.58, 0.75, 0.14, 5, nuit ? nc : nc.map(c => c * 0.65), 0.3);
+        // Rooftop parapet cornice + sloped terracotta genteng roof + rooftop water tank (toren air!)
+        w.addBox(sc, dF + sg * depth * 0.5, H + 0.05, wd + 0.6, 0.42, depth + 0.6, 6, [0.72, 0.70, 0.66], 0.2);
+        if (floors <= 3) {
+          w.addBox(sc, dF + sg * depth * 0.5, H + 0.35, wd + 1.0, 2.3 + rng() * 1.1, depth + 1.0, 14, pick(rng, ATAP), seed);
+        } else {
+          // Rooftop orange/blue Indonesian toren air water tank on flat-roof 4-story ruko!
+          w.addBox(sc + wd * 0.22, dF + sg * 3.2, H + 0.45, 1.2, 1.6, 1.2, 6, rng() < 0.65 ? [0.92, 0.44, 0.06] : [0.06, 0.38, 0.78], 0.2);
         }
+        // Protruding illuminated Indonesian shop signboard box on 2nd-floor fascia
+        const nc = pick(rng, [[1.0, 0.78, 0.14], [0.12, 0.86, 0.46], [0.98, 0.22, 0.18], [0.14, 0.68, 1.0]]);
+        w.addBox(sc, dF - sg * 1.15, 3.92, wd * 0.62, 0.82, 0.28, 5, nuit ? nc : nc.map(c => c * 0.72), 0.25);
         w.objet();
         if (rng() < 0.24) {
           w.objet('baliho', sc + wd * 0.45, sg * 15.8);

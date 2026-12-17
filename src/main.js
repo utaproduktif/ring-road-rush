@@ -226,16 +226,23 @@ const jogjaAtlas = (() => {
   gl.bindTexture(gl.TEXTURE_2D, tx);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255,255,255,255]));
   if (MONDE.ring) {
-    const im = new Image();
-    im.onload = () => {
-      gl.bindTexture(gl.TEXTURE_2D, tx);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, im);
-      gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    };
-    im.src = 'titre/jogja_atlas.jpg';
+    tx._ready = new Promise((resolve) => {
+      const im = new Image();
+      im.onload = () => {
+        gl.bindTexture(gl.TEXTURE_2D, tx);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, im);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        resolve(true);
+      };
+      im.onerror = () => resolve(false);
+      im.src = 'titre/jogja_atlas.jpg?v=7';
+      setTimeout(() => resolve(true), 6000);
+    });
+  } else {
+    tx._ready = Promise.resolve(true);
   }
   return tx;
 })();
@@ -1833,7 +1840,7 @@ updateCamera(0);
 errBox.dataset.stage = 'First frame · ' + MONDE.id;
 if (!CAP && !lost) await warmRenderer();
 delete errBox.dataset.stage;
-window.game = { scenery, ready: Promise.all([meshReady, peopleReady, trafficMeshes ? trafficMeshes.ready : Promise.resolve()]).then(() => ({triangles: heroMesh.tris, people: pietons.pret, traffic: true})), stunt, world, cam, gl, T, race, get time() { return time; }, input };
+window.game = { scenery, ready: Promise.all([meshReady, peopleReady, trafficMeshes ? trafficMeshes.ready : Promise.resolve(), jogjaAtlas._ready]).then(() => ({triangles: heroMesh.tris, people: pietons.pret, traffic: true, atlas: true})), stunt, world, cam, gl, T, race, get time() { return time; }, input };
 // >>> CRASH
 window.game.crash = crash;
 window.game.score = score;

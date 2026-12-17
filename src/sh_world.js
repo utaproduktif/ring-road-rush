@@ -175,7 +175,16 @@ ${wetRoad?`
   float dash = smoothstep(0.0, fws, ph) * (1.0 - smoothstep(R_TLON, R_TLON + fws, ph));
   dash = mix(dash, R_TLON / R_TPAS, sat(fws / 8.0));
   float yel = 0.0, vert = 0.0;
-  if (R_AXE == 0) yel = max(lineAA(d - 0.17, 0.06, fwm), lineAA(d + 0.17, 0.06, fwm));
+  if (${MONDE.ring ? 'true' : 'false'}) {
+    // Ring Road Yogyakarta: NO US double-yellow line! Center is physical Median Tengah (kanstin curb + white inner edge lines)
+    float _cj = s - floor(s / R_JCT + 0.5) * R_JCT;
+    float medCurb = 1.0 - smoothstep(0.56, 0.62, abs(d));
+    float medDash = step(0.5, fract(s * 0.45));
+    alb = mix(alb, mix(vec3(0.04, 0.042, 0.045), vec3(0.76, 0.75, 0.72), medDash), medCurb * step(20.0, abs(_cj)));
+    // Solid white inner edge lines flanking the center median (d = +-0.78m)
+    float inEdge = lineAA(abs(d) - 0.78, 0.065, fwm) * step(16.0, abs(_cj));
+    alb = mix(alb, vec3(0.68, 0.67, 0.64), inEdge * wear * 0.85);
+  } else if (R_AXE == 0) yel = max(lineAA(d - 0.17, 0.06, fwm), lineAA(d + 0.17, 0.06, fwm));
   else if (R_AXE == 1) yel = lineAA(d, 0.065, fwm) * dash;
   else if (R_AXE == 2) { yel = max(lineAA(d - 0.32, 0.07, fwm), lineAA(d + 0.32, 0.07, fwm)); vert = 1.0 - smoothstep(0.24 - fwd, 0.24 + fwd, abs(d)); }
   else if (R_AXE == 3) yel = lineAA(d, 0.10, fwm);
