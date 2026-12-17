@@ -1897,62 +1897,56 @@ const STYLES_ENV_A = `
     float on = vPar.y > 0.0 ? step(fb, vPar.y) : 0.5 + 0.5 * sin(6.2832 * fb);
     alb = vec3(0.03);
     neonE = base * (0.12 + 5.0 * on);
-  } else if (style == 29 || (style >= 30 && style <= 39)) {
-    vec2 uvA = vec2(clamp(u / max(faceW, 0.01), 0.005, 0.995), clamp(1.0 - y / max(H, 0.01), 0.005, 0.995));
-    vec2 atlasUV = vec2(0.0);
-    if (style == 29) {
-      float gi = mod(floor(vPar.y + 0.5), 2.0);
-      atlasUV = (vec2(3.0, 3.0) + vec2(gi * 0.5 + uvA.x * 0.49 + 0.005, uvA.y * 0.49 + 0.005)) * 0.25;
-    } else if (style == 30) atlasUV = (vec2(0.0, 3.0) + uvA) * 0.25; // Pakuwon Mall Jogja
-    else if (style == 31) atlasUV = (vec2(1.0, 1.0) + uvA) * 0.25;   // Mie Gacoan
-    else if (style == 32) atlasUV = (vec2(2.0, 1.0) + uvA) * 0.25;   // Warmindo Burjo 24 Jam
-    else if (style == 33) atlasUV = (vec2(3.0, 1.0) + uvA) * 0.25;   // Gudeg Jogja
-    else if (style == 34) atlasUV = (vec2(2.0, 2.0) + uvA) * 0.25;   // Halte Trans Jogja
-    else if (style == 35) atlasUV = (vec2(0.0, 0.0) + uvA) * 0.25;   // Indomaret
-    else if (style == 36) atlasUV = (vec2(2.0, 0.0) + uvA) * 0.25;   // Alfamart
-    else if (style == 37) atlasUV = (vec2(0.0, 1.0) + uvA) * 0.25;   // SPBU Pertamina
-    else if (style == 38) {
-      atlasUV = (vec2(3.0, 3.0) + vec2(uvA.x * 0.49 + 0.005, 0.505 + uvA.y * 0.49)) * 0.25;
-    } else {
-      vec2 buv = vec2(fract(u / 3.2), uvA.y);
-      atlasUV = (vec2(3.0, 3.0) + vec2(0.505 + buv.x * 0.49, 0.505 + buv.y * 0.49)) * 0.25;
-    }
-    vec3 rawTex = texture(uJogjaAtlas, atlasUV).rgb;
-    float lumT = dot(rawTex, vec3(0.3, 0.59, 0.11));
-    alb = mix(vec3(lumT), rawTex, 1.22) * 1.10;
-    neonE = alb * smoothstep(0.30, 0.85, lumT) * ${MONDE.nuit ? '0.96' : '0.26'};
-  }
-  // Ring Road Rush V4: Real Yogyakarta Ring Road Architectural Facades (15 storefronts/landmarks + terracotta genteng roofs!)
-  if (${(ID === 'jogja' || ID === 'jogja_malam') ? 'true' : 'false'} && style <= 4 && faceW > 2.2 && H > 2.4) {
-    if (roof) {
-      if (H < 14.0) {
-        float row = sin(vPos.x * 5.2 + vPos.z * 5.2) * 0.5 + 0.5;
-        alb = mix(vec3(0.42, 0.16, 0.08), vec3(0.64, 0.26, 0.12), row) * (0.85 + 0.25 * hash21(floor(vPos.xz * 0.8)));
-      } else {
-        alb = vec3(0.24, 0.26, 0.29);
-      }
+  } else if (style == 40 && vPar.x < -20.0) {
+    // V4.3 Authentic Yogyakarta Baliho Billboards (embedded in uJogjaAtlas tiles (3,2) & (1,2)!)
+    if (roof || faceW < 1.0) {
+      alb = vec3(0.32, 0.34, 0.38);
       neonE = vec3(0.0);
     } else {
-      float pick = floor(hash21(vec2(seed * 17.3, H * 2.1)) * 6.0);
-      vec2 tile = vec2(3.0, 2.0);
-      if (H >= 13.5) {
-        float tp = mod(pick, 3.0);
-        tile = tp < 0.5 ? vec2(0.0, 3.0) : (tp < 1.5 ? vec2(1.0, 3.0) : vec2(2.0, 3.0)); // Pakuwon Mall, RS JIH, Kampus
-      } else if (H >= 7.2) {
-        tile = pick < 1.0 ? vec2(3.0, 2.0) : (pick < 2.0 ? vec2(1.0, 0.0) : (pick < 3.0 ? vec2(1.0, 1.0) : (pick < 4.0 ? vec2(0.0, 2.0) : (pick < 5.0 ? vec2(2.0, 2.0) : vec2(3.0, 0.0)))));
-      } else {
-        tile = pick < 1.0 ? vec2(0.0, 0.0) : (pick < 2.0 ? vec2(2.0, 0.0) : (pick < 3.0 ? vec2(3.0, 0.0) : (pick < 4.0 ? vec2(2.0, 1.0) : (pick < 5.0 ? vec2(3.0, 1.0) : vec2(1.0, 2.0)))));
-      }
-      float repX = max(1.0, floor(faceW / 8.5 + 0.5));
-      vec2 uvA = vec2(clamp(fract(u * repX / max(faceW, 0.01)), 0.008, 0.992), clamp(1.0 - y / max(H, 0.01), 0.008, 0.992));
-      vec3 rawB = texture(uJogjaAtlas, (tile + uvA) * 0.25).rgb;
-      float lumA = dot(rawB, vec3(0.3, 0.59, 0.11));
-      alb = mix(vec3(lumA), rawB, 1.20) * 1.08;
-      float glow = smoothstep(0.36, 0.82, lumA);
-      neonE = alb * glow * ${MONDE.nuit ? '0.92' : '0.20'};
+      float ux = vNL.x > 0.5 ? 1.0 - clamp(u / max(faceW, 0.01), 0.01, 0.99) : clamp(u / max(faceW, 0.01), 0.01, 0.99);
+      vec2 uvB = vec2(ux, clamp(1.0 - y / max(H, 0.01), 0.01, 0.99));
+      float bi = mod(floor(vPar.y + 0.5), 8.0);
+      vec2 baseTile = bi < 4.0 ? vec2(3.0, 2.0) : vec2(1.0, 2.0);
+      float sub = mod(bi, 4.0);
+      vec2 subOff = vec2(mod(sub, 2.0) * 0.5, floor(sub / 2.0) * 0.5);
+      vec2 bUV = (baseTile + subOff + uvB * 0.485 + 0.0075) * 0.25;
+      vec3 rawBal = texture(uJogjaAtlas, bUV).rgb;
+      alb = pow(max(rawBal, vec3(0.001)), vec3(2.15)) * 0.95;
+      neonE = alb * ${MONDE.nuit ? '0.60' : '0.06'};
     }
-  }
-  if (false) {
+  } else if ((style == 29 || (style >= 30 && style <= 39)) && vPar.x < -20.0) {
+    if (roof) {
+      alb = vec3(0.24, 0.25, 0.27);
+      neonE = vec3(0.0);
+    } else {
+      float uxA = ((frontal && vNL.z > 0.5) || (!frontal && vNL.x > 0.5))
+        ? 1.0 - clamp(u / max(faceW, 0.01), 0.005, 0.995)
+        : clamp(u / max(faceW, 0.01), 0.005, 0.995);
+      vec2 uvA = vec2(uxA, clamp(1.0 - y / max(H, 0.01), 0.005, 0.995));
+      vec2 atlasUV = vec2(0.0);
+      if (style == 29) {
+        float gi = mod(floor(vPar.y + 0.5), 2.0);
+        atlasUV = (vec2(3.0, 3.0) + vec2(gi * 0.5 + uvA.x * 0.49 + 0.005, uvA.y * 0.49 + 0.005)) * 0.25;
+      } else if (style == 30) atlasUV = (vec2(0.0, 3.0) + uvA) * 0.25; // Pakuwon Mall Jogja
+      else if (style == 31) atlasUV = (vec2(1.0, 1.0) + uvA) * 0.25;   // Mie Gacoan
+      else if (style == 32) atlasUV = (vec2(2.0, 1.0) + uvA) * 0.25;   // Warmindo Burjo 24 Jam
+      else if (style == 33) atlasUV = (vec2(3.0, 1.0) + uvA) * 0.25;   // Gudeg Jogja
+      else if (style == 34) atlasUV = (vec2(2.0, 2.0) + uvA) * 0.25;   // Halte Trans Jogja
+      else if (style == 35) atlasUV = (vec2(0.0, 0.0) + uvA) * 0.25;   // Indomaret
+      else if (style == 36) atlasUV = (vec2(2.0, 0.0) + uvA) * 0.25;   // Alfamart
+      else if (style == 37) atlasUV = (vec2(0.0, 1.0) + uvA) * 0.25;   // SPBU Pertamina
+      else if (style == 38) {
+        atlasUV = (vec2(3.0, 3.0) + vec2(uvA.x * 0.49 + 0.005, 0.505 + uvA.y * 0.49)) * 0.25;
+      } else {
+        vec2 buv = vec2(fract(u / 3.2), uvA.y);
+        atlasUV = (vec2(3.0, 3.0) + vec2(0.505 + buv.x * 0.49, 0.505 + buv.y * 0.49)) * 0.25;
+      }
+      vec3 rawTex = texture(uJogjaAtlas, atlasUV).rgb;
+      float lumT = dot(rawTex, vec3(0.3, 0.59, 0.11));
+      vec3 linT = pow(max(rawTex, vec3(0.001)), vec3(2.15));
+      alb = mix(vec3(dot(linT, vec3(0.3,0.59,0.11))), linT, 1.16) * 0.92;
+      neonE = alb * smoothstep(0.35, 0.85, lumT) * ${MONDE.nuit ? '0.52' : '0.03'};
+    }
 `;
 // <<< ENV-A
 export function adapteBox(src) {
@@ -1999,7 +1993,7 @@ export function adapteBox(src) {
   if (iSize.w == 6.0 && iRoad.z == -29.0) {
     vSize.w = 29.0;
     vCol.rgb = ${ID==='aurore'?'vec3(0.02, 0.10, 0.28)':'vec3(0.015, 0.20, 0.085)'};
-  } else if (iSize.w == 6.0 && iRoad.z <= -29.5 && iRoad.z >= -39.5) {
+  } else if (iSize.w == 6.0 && iRoad.z <= -29.5 && iRoad.z >= -40.5) {
     vSize.w = -iRoad.z;
   }`, 'BOX_VS');
     t = rep(t,'gl_Position = uViewProj * vec4(wp, 1.0);',
@@ -2066,6 +2060,46 @@ export function adapteBox(src) {
   const st = STYLES.replace('if (roof) alb = base * 0.8;', 'if (roof) alb = base * 0.8;' + CONT_ENV_A /* ENV-A */).replace('MONDE_VOLET', ID === 'neige' ? 'vec3(0.10, 0.22, 0.16)' : 'vec3(0.30, 0.38, 0.32)').replace('MONDE_ROCHE_STRATE', roche[0]).replace('MONDE_ROCHE_DESSUS', roche[1]).replace('MONDE_NEIGE_TOIT', roche[2]).replace('MONDE_NEIGE_K', roche[3]);
   t = rep(t, '  } else if (style <= 3) {', '  // >>> MONDES\n' + st + (ENV_A ? STYLES_ENV_A : '') /* ENV-A */ + '  // <<< MONDES\n  } else if (style <= 3) {', 'BOX_FS');
   t = rep(t, 'float S = floor(vSD.x / 960.0 + 0.5) * 960.0;', 'float S = floor(vSD.x / JCT + 0.5) * JCT;      // MONDES', 'BOX_FS');
+  if (ID === 'jogja' || ID === 'jogja_malam') {
+    const jogjaRuko = `
+  // Ring Road Rush V4.3: Real Yogyakarta Ring Road Architectural Facades + Terracotta Genteng Roofs (after if/else + boutique!)
+  if (style <= 3 && faceW > 2.2 && H > 2.4) {
+    if (roof) {
+      if (H < 14.0) {
+        float row = sin(vPos.x * 5.2 + vPos.z * 5.2) * 0.5 + 0.5;
+        alb = mix(vec3(0.42, 0.16, 0.08), vec3(0.64, 0.26, 0.12), row) * (0.85 + 0.25 * hash21(floor(vPos.xz * 0.8)));
+      } else {
+        alb = vec3(0.24, 0.26, 0.29);
+      }
+      glass = 0.0;
+      neonE = vec3(0.0);
+    } else {
+      float pick = floor(hash21(vec2(seed * 17.3, H * 2.1)) * 6.0);
+      vec2 tile = vec2(0.0, 2.0);
+      if (H >= 13.5) {
+        float tp = mod(pick, 3.0);
+        tile = tp < 0.5 ? vec2(0.0, 3.0) : (tp < 1.5 ? vec2(1.0, 3.0) : vec2(2.0, 3.0)); // Pakuwon Mall, RS JIH, Kampus
+      } else if (H >= 7.2) {
+        tile = pick < 1.0 ? vec2(0.0, 2.0) : (pick < 2.0 ? vec2(1.0, 0.0) : (pick < 3.0 ? vec2(1.0, 1.0) : (pick < 4.0 ? vec2(0.0, 2.0) : (pick < 5.0 ? vec2(2.0, 2.0) : vec2(3.0, 0.0)))));
+      } else {
+        tile = pick < 1.0 ? vec2(0.0, 0.0) : (pick < 2.0 ? vec2(2.0, 0.0) : (pick < 3.0 ? vec2(3.0, 0.0) : (pick < 4.0 ? vec2(2.0, 1.0) : (pick < 5.0 ? vec2(3.0, 1.0) : vec2(2.0, 3.0)))));
+      }
+      float repX = max(1.0, floor(faceW / 8.5 + 0.5));
+      float fx = fract(u * repX / max(faceW, 0.01));
+      if ((frontal && vNL.z > 0.5) || (!frontal && vNL.x > 0.5)) fx = 1.0 - fx;
+      vec2 uvA = vec2(clamp(fx, 0.008, 0.992), clamp(1.0 - y / max(H, 0.01), 0.008, 0.992));
+      vec3 rawB = texture(uJogjaAtlas, (tile + uvA) * 0.25).rgb;
+      float lumA = dot(rawB, vec3(0.3, 0.59, 0.11));
+      vec3 linB = pow(max(rawB, vec3(0.001)), vec3(2.15));
+      alb = mix(vec3(dot(linB, vec3(0.3,0.59,0.11))), linB, 1.16) * 0.95;
+      glass = 0.0;
+      float glow = smoothstep(0.40, 0.85, lumA);
+      neonE = alb * glow * ${MONDE.nuit ? '0.52' : '0.03'};
+    }
+  }
+`;
+    t = rep(t, '  // >>> CASSE rez-de-chaussée cassé', jogjaRuko + '  // >>> CASSE rez-de-chaussée cassé', 'BOX_FS');
+  }
   let nuit = '';
   if (MONDE.nuit || GX.nuit) nuit = `
   // >>> MONDES la nuit : fenêtres allumées au hasard, lumière des lampadaires et des vitrines sur les façades

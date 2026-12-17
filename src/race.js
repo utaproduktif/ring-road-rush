@@ -32,6 +32,7 @@ export class Race {
     this.nearMisses = 0;
     this.integrity = 100;
     this._crashHandled = false;
+    this._lastMhId = 0;
     this._lastV = 21;
     this.wreckTimer = 0;
     this.submitted = false;
@@ -251,9 +252,16 @@ export class Race {
     const kmh = Math.abs(p.v || 0) * 3.6;
 
     // Detect fatal crash -> 2.4s dramatic slow-motion crash spectacle -> Game Over!
-        // V4.1 Non-Total Crash Recovery + Car Integrity (100% -> 0%)
+        // V4.3 Motorbike wipeout handler: car takes only -4% bumper scratch and keeps driving!
+    if (this.phase === 'racing' && this.crash && this.crash.lastMotorHit && this.crash.lastMotorHit.id !== this._lastMhId) {
+      this._lastMhId = this.crash.lastMotorHit.id;
+      this.integrity = Math.max(5, this.integrity - 4);
+      this.score += 100;
+      this._toast('🏍️ MOTORBIKE WIPED OUT! (-4% BUMPER)');
+    }
+    // V4.1 Non-Total Crash Recovery + Car Integrity (100% -> 0%)
     if (this.phase === 'racing' && this.crash) {
-      if (this.crash.on && !this._crashHandled) {
+      if (this.crash.playerDyn && !this._crashHandled) {
         this._crashHandled = true;
         const impactKmh = Math.max(kmh, Math.abs(this._lastV || 0) * 3.6);
         const dmg = impactKmh >= 185 ? 100 : Math.round(Math.min(54, Math.max(28, impactKmh * 0.34)));
@@ -267,12 +275,12 @@ export class Race {
           this.crash.noAutoRespawn = false;
           this._toast(`⚠️ DAMAGED -${dmg}% · INTEGRITY ${this.integrity}%`);
         }
-      } else if (!this.crash.on && this._crashHandled) {
+      } else if (!this.crash.playerDyn && this._crashHandled) {
         this._crashHandled = false;
         this._toast(`✅ RECOVERED · INTEGRITY ${this.integrity}%`);
       }
     }
-    if (this.phase === 'racing' && !(this.crash && this.crash.on)) {
+    if (this.phase === 'racing' && !(this.crash && this.crash.playerDyn)) {
       this._lastV = p.v || 0;
     }
     if (this.phase === 'wrecked') {
@@ -367,7 +375,7 @@ export class Race {
       this._el.intFill.style.background = this.integrity > 60 ? '#22c55e' : (this.integrity > 30 ? '#f59e0b' : '#ef4444');
     }
     this._el.nitro.style.width = `${Math.round(this.nitro)}%`;
-    const _sec = ringSector(sm); this._el.sector.textContent = (typeof _sec === 'string' ? _sec : (_sec && (_sec.name || _sec.label))) || 'RING ROAD YOGYAKARTA';
+    const _sec = ringSector(sm); this._el.sector.textContent = (_sec && _sec.cur && _sec.cur.name) || 'RING ROAD YOGYAKARTA';
     this._drawMinimap(sm);
   }
 

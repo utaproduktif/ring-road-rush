@@ -229,16 +229,18 @@ const jogjaAtlas = (() => {
     tx._ready = new Promise((resolve) => {
       const im = new Image();
       im.onload = () => {
+        gl.activeTexture(gl.TEXTURE7);
         gl.bindTexture(gl.TEXTURE_2D, tx);
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, im);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
         gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.activeTexture(gl.TEXTURE0);
         resolve(true);
       };
       im.onerror = () => resolve(false);
-      im.src = 'titre/jogja_atlas.jpg?v=7';
+      im.src = 'titre/jogja_atlas.jpg?v=9';
       setTimeout(() => resolve(true), 6000);
     });
   } else {
@@ -1033,6 +1035,7 @@ function drawWorld(principal, face) {
     gl.drawElements(gl.TRIANGLES, strips[k].n, gl.UNSIGNED_SHORT, 0);
   }
   setCommon(P.box);
+  tex(7, jogjaAtlas);
   const group = principal ? inst.box : reflectionBoxes(face);
   if (group.count) {
     gl.bindVertexArray(group.va);

@@ -15,6 +15,7 @@ const POUSS = { cote: [0.62, 0.54, 0.42], port: [0.46, 0.43, 0.40], canyon: [0.6
 import { cageCede, cagePose, cageEchelle } from './cage.js';      // CAGE
 // >>> ENGINS
 import { ENGINS, echelle } from './engins.js';
+import { VEH } from './vehicule.js';
 import { lien } from './crash_phys.js';
 // <<< ENGINS
 
@@ -845,6 +846,19 @@ export class Crash {
         if (u < 0) continue;
         // <<< ENGINS
         if (kinA) {
+          // V4.3: Car hitting a motorbike/ojol wrecks & launches the motorbike — player car keeps driving!
+          if (!VEH.isBike && (c.type === 'motor' || c.type === 'ojol')) {
+            const X = this.bodyOf(c);
+            X.vs = Math.max(18, A.vs * 1.48);
+            X.vd = (c.d >= A.d ? 1 : -1) * (8.5 + Math.random() * 3.5);
+            X.vy = 5.4; X.wx = 9.0; X.wz = 11.0; X.sleep = false;
+            w.p.v = Math.max(8, (w.p.v || 0) * 0.93);
+            this._mhId = (this._mhId || 0) + 1;
+            this.lastMotorHit = { id: this._mhId, type: c.type };
+            this.spark(h.px, 0.65, h.py, A.vs * 0.5, 0, 14);
+            if (this.sound && this.sound.choc) this.sound.choc(0.45);
+            continue;
+          }
           const sev = (A.vs - c.cur * c.dir) * h.nx + A.vd * h.ny;
           if (sev < SERIEUX) { this.soft(c, h, sev, null); continue; }
           this.playerDyn = true; this.tDyn = 0;
@@ -863,6 +877,17 @@ export class Crash {
         // <<< ENGINS
         if (!touche) continue;
         if (kinA) {
+          if (!VEH.isBike && (c.type === 'motor' || c.type === 'ojol')) {
+            const X = this.bodyOfCross(c);
+            X.vs = Math.max(18, A.vs * 1.48);
+            X.vd = (c.d >= A.d ? 1 : -1) * 9.5;
+            X.vy = 5.4; X.wx = 9.0; X.wz = 11.0; X.sleep = false;
+            w.p.v = Math.max(8, (w.p.v || 0) * 0.93);
+            this._mhId = (this._mhId || 0) + 1;
+            this.lastMotorHit = { id: this._mhId, type: c.type };
+            if (this.sound && this.sound.choc) this.sound.choc(0.45);
+            continue;
+          }
           const sev = c.libre ? (A.vs - (c.velS || 0)) * h.nx + (A.vd - (c.velD || 0)) * h.ny : A.vs * h.nx + (A.vd - c.cur * c.dir) * h.ny;      // NIVEAUX2 : trajectoire libre
           if (sev < SERIEUX) { this.soft(null, h, sev, null); continue; }
           this.playerDyn = true; this.tDyn = 0;

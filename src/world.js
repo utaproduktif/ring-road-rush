@@ -1661,8 +1661,13 @@ export class World {
         const j = c.dir > 0 ? Math.ceil((c.s + 9.5) / JCT) : Math.floor((c.s - 9.5) / JCT);
         if (j >= 1) {
           const g = (j * JCT - 9.5 * c.dir - c.s) * c.dir /* >>> ENGINS */ - (c.extF || 0) /* <<< ENGINS */, e = this.feu(j).bd;
-          if (g > 0 && g < 110 && e !== 2) feuDevant = true;      // DOUBLER : on ne déboîte pas à l'approche d'un feu qui n'est pas vert
-          if (g > 0 && g < 90 && (e === 0 || (e === 1 && g > c.cur * 1.1)) && g + 9.5 < lead) { lead = g + 9.5; vLead = 0; }
+          // V4.3 Ring Road Jogja: NEVER block both lanes at a red light! Always leave 1 random open escape lane (0=left or 1=right)!
+          const openLane = (MONDE.ring && c.dir > 0) ? ((j * 7 + 3) % 2) : -1;
+          const keepOpen = (openLane >= 0 && c.lane === openLane);
+          if (!keepOpen) {
+            if (g > 0 && g < 110 && e !== 2) feuDevant = true;
+            if (g > 0 && g < 90 && (e === 0 || (e === 1 && g > c.cur * 1.1)) && g + 9.5 < lead) { lead = g + 9.5; vLead = 0; }
+          }
         }
       }
       // <<< CARREFOUR

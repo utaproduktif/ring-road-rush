@@ -2560,43 +2560,48 @@ function buildHalteTransJogja(w, sc, sg, nuit) {
   w.objet();
 }
 
+function nearUnderpassDip(s) {
+  const e0 = ringElev(s);
+  if (e0.inTunnel || e0.inRamp || e0.y < -0.04) return true;
+  if (ringElev(s - 10).y < -0.04 || ringElev(s + 10).y < -0.04) return true;
+  return false;
+}
+
 function buildMedianTengah(w, S0, nuit) {
-  // V4.2 AUTHENTIC RING ROAD YOGYAKARTA PHYSICAL 3D CENTER MEDIAN (d = 0)!
-  // Separates opposite directions with black-white kanstin curbs, green grass/shrubs, double-arm PJU lamps & underpass divider!
+  // V4.3 FIXED RING ROAD CENTER MEDIAN (d = 0): hugs ringElev(s).y inside ALL 3 underpasses — ZERO floating barriers!
   for (let s = S0 + 4; s < S0 + 120; s += 8) {
     if (jctDist(s) < 22) continue;
-    if (inUnderpass(s)) {
-      // Sleek concrete New Jersey tunnel center divider barrier + amber reflectors
-      w.objet('median_tunnel', s, 0);
-      w.addBox(s, 0, -0.02, 8.0, 0.72, 0.62, 6, [0.58, 0.58, 0.56], 0.2);
-      w.addBox(s, 0, 0.72, 0.24, 0.18, 0.24, 5, [1.0, 0.72, 0.04], 0.1);
-      w.objet();
+    const el = ringElev(s);
+    if (nearUnderpassDip(s)) {
+      // Inside underpass tunnel & sloped ramps: place sleek New Jersey concrete divider AT exact road floor y = el.y!
+      if (el.inTunnel) {
+        w.objet('median_tunnel', s, 0);
+        w.addBox(s, 0, el.y - 0.02, 7.8, 0.68, 0.58, 6, [0.58, 0.58, 0.56], 0.2);
+        w.addBox(s, 0, el.y + 0.66, 0.22, 0.16, 0.22, 5, [1.0, 0.72, 0.04], 0.1);
+        w.objet();
+      }
       continue;
     }
     w.objet('median_tengah', s, 0);
-    // Alternating black & white kanstin curb blocks (signature Ring Road Jogja!)
     const isWhite = (Math.floor(s / 4) % 2) === 0;
     const cA = isWhite ? [0.88, 0.87, 0.84] : [0.06, 0.06, 0.07];
     const cB = isWhite ? [0.06, 0.06, 0.07] : [0.88, 0.87, 0.84];
     w.addBox(s - 2.0, 0, 0.0, 4.0, 0.34, 1.04, 6, cA, 0.2);
     w.addBox(s + 2.0, 0, 0.0, 4.0, 0.34, 1.04, 6, cB, 0.2);
-    // Lush green grass planter strip on top of center median
     w.addBox(s, 0, 0.34, 7.9, 0.16, 0.84, 6, [0.06, 0.26, 0.05], 0.3);
-    // Ornamental median shrubs / bougainvillea every 16m
     if (Math.floor(s / 8) % 2 === 0) {
-      w.addBox(s, 0, 0.48, 2.2, 0.62, 0.68, 7, [0.08, 0.30, 0.07], 0.4);
+      w.addBox(s, 0, 0.48, 2.2, 0.58, 0.66, 7, [0.08, 0.30, 0.07], 0.4);
       if (Math.floor(s / 16) % 2 === 0) {
-        w.addBox(s + 0.6, 0, 0.92, 0.85, 0.28, 0.55, 7, [0.86, 0.14, 0.42], 0.3); // pink bougainvillea accent!
+        w.addBox(s + 0.6, 0, 0.88, 0.82, 0.26, 0.52, 7, [0.86, 0.14, 0.42], 0.3);
       }
     }
-    // Iconic Yogyakarta DOUBLE-ARM PJU streetlamp right on the center median every 32m!
+    // Iconic Yogyakarta DOUBLE-ARM PJU streetlamp on center median every 32m
     if (Math.floor(s / 8) % 4 === 1) {
       w.addBox(s, 0, 0.34, 0.20, 7.8, 0.20, 6, [0.58, 0.60, 0.64], 0.2);
       w.addBox(s, 0, 7.95, 0.16, 0.16, 3.8, 6, [0.58, 0.60, 0.64], 0.2);
       w.addBox(s, -1.85, 7.82, 0.34, 0.14, 0.65, nuit ? 5 : 6, nuit ? [1.0, 0.84, 0.52] : [0.86, 0.88, 0.90], 0.1);
       w.addBox(s,  1.85, 7.82, 0.34, 0.14, 0.65, nuit ? 5 : 6, nuit ? [1.0, 0.84, 0.52] : [0.86, 0.88, 0.90], 0.1);
     }
-    // Yellow-black chevron nose near intersection openings
     if (jctDist(s) < 28) {
       w.addBox(s, 0, 0.34, 0.55, 0.95, 0.92, 6, [0.96, 0.78, 0.04], 0.2, -38, 0);
     }
@@ -2605,19 +2610,16 @@ function buildMedianTengah(w, S0, nuit) {
 }
 
 function buildPembatasJalur(w, S0, nuit) {
-  // V4.2 CONTINUOUS 3D PEMBATAS JALUR CEPAT / JALUR LAMBAT (d = +-8.55m)!
+  // V4.3 CONTINUOUS 3D PEMBATAS JALUR CEPAT / JALUR LAMBAT — skips underpass tunnels & ramps cleanly!
   for (const sg of [-1, 1]) {
     const d = sg * 8.55;
     for (let s = S0 + 6; s < S0 + 116; s += 10) {
-      if (jctDist(s) < 24 || inUnderpass(s)) continue;
+      if (jctDist(s) < 24 || nearUnderpassDip(s)) continue;
       w.objet('pembatas_jalur', s, d);
-      // Alternating black-white kanstin curb segments
       const isW = (Math.floor(s / 5) % 2) === 0;
       w.addBox(s - 2.5, d, 0.08, 5.0, 0.36, 1.46, 6, isW ? [0.86, 0.85, 0.82] : [0.06, 0.06, 0.07], 0.2);
       w.addBox(s + 2.5, d, 0.08, 5.0, 0.36, 1.46, 6, isW ? [0.06, 0.06, 0.07] : [0.86, 0.85, 0.82], 0.2);
-      // Raised green planter hedge on top of divider island
       w.addBox(s, d, 0.42, 9.8, 0.28, 1.10, 7, [0.07, 0.27, 0.06], 0.3);
-      // Yellow-black chevron nose + tall blue JALUR CEPAT | JALUR LAMBAT signpost at block openings
       if (s < S0 + 18 || jctDist(s) < 32) {
         w.addBox(s - 4.8, d, 0.16, 0.52, 0.96, 1.15, 6, [0.96, 0.78, 0.04], 0.2, -38, 0);
         w.addBox(s - 4.4, d, 0.16, 0.14, 2.75, 0.14, 6, [0.76, 0.78, 0.80], 0.2);
@@ -2627,6 +2629,23 @@ function buildPembatasJalur(w, S0, nuit) {
       w.objet();
     }
   }
+}
+
+function buildBalihoJogja(w, sc, sg, bannerIdx, nuit) {
+  // V4.3 Authentic Yogyakarta Roadside Baliho Billboard (Bakpia Pathok 25, Bakpia Kukus Tugu Jogja, Gudeg Yu Djum, Dishub DIY!)
+  if (jctDist(sc) < 20 || nearUnderpassDip(sc)) return;
+  const d = sg * 15.8;
+  w.objet('baliho_jogja', sc, d);
+  // Heavy galvanized steel T-pole monopole
+  w.addBox(sc, d, 0.16, 0.48, 5.4, 0.48, 6, [0.54, 0.56, 0.60], 0.2);
+  // Wide billboard steel backing frame + crisp readable Jogja banner facing oncoming drivers (style -40, bannerIdx 0..7)
+  w.addBox(sc, d - sg * 0.25, 5.15, 0.45, 4.1, 7.6, 6, [0.95, 0.95, 0.95], 0.2, -40, bannerIdx);
+  // Top floodlight bar with 3 warm lamps illuminating the billboard at night!
+  w.addBox(sc - 0.55, d - sg * 0.25, 9.35, 0.14, 0.14, 6.8, 6, [0.46, 0.48, 0.52], 0.2);
+  for (const lz of [-2.4, 0, 2.4]) {
+    w.addBox(sc - 0.65, d - sg * 0.25 + lz, 9.32, 0.26, 0.18, 0.32, 5, [1.0, 0.94, 0.78], 0.1);
+  }
+  w.objet();
 }
 
 function buildLampuMerahCantilever(w, S, nuit) {
@@ -2717,8 +2736,8 @@ function makeJogja(nuit) {
       return 0;
     },
     arbreIci(w, row, s) {
-      if (jctDist(s) < 22 || inUnderpass(s)) return false;
-      return true;
+      // V4.3: NO Miami beach palm trees on Ring Road Yogyakarta! Keep skyline open for Merapi, Baliho & 3D buildings!
+      return false;
     },
     genLeft(w, b) {
       const S0 = b * 120;
@@ -2726,11 +2745,15 @@ function makeJogja(nuit) {
       buildUnderpassBlock(w, S0, nuit);
       buildMedianTengah(w, S0, nuit);
       buildPembatasJalur(w, S0, nuit);
-      for (let s = S0 + 8; s < S0 + 120; s += 32) {
-        if (jctDist(s) < 18 || inUnderpass(s)) continue;
+      for (let s = S0 + 8; s < S0 + 120; s += 44) {
+        if (jctDist(s) < 20 || nearUnderpassDip(s)) continue;
         lampadaire(w, s, -8.6, 0.16, -1, nuit);
-        if (!inUnderpass(s + 16)) lampadaire(w, s + 16, 8.6, 0.16, 1, nuit);
+        if (!nearUnderpassDip(s + 22)) lampadaire(w, s + 22, 8.6, 0.16, 1, nuit);
       }
+      // Spawn authentic Yogyakarta Baliho billboards (Bakpia Pathok 25, Bakpia Kukus Tugu Jogja, Gudeg Yu Djum, Dishub DIY, etc.)!
+      const bIdx = Math.abs(b) % 8;
+      buildBalihoJogja(w, S0 + 68, 1, bIdx, nuit);
+      buildBalihoJogja(w, S0 + 104, -1, (bIdx + 3) % 8, nuit);
       const S = Math.round((S0 + 60) / JCT) * JCT;
       if (S >= S0 && S < S0 + 120) {
         feux(w, S);
@@ -2761,7 +2784,7 @@ function makeJogja(nuit) {
         } else if (sm === 960) {
           // V4.2 PAKUWON MALL JOGJA: Photoreal glass podium (style -30) + cantilevered entrance canopy + Marriott tower!
           w.objet('pakuwon_mall', S - 25, -36);
-          w.addBox(S - 25, -36, 0.16, 68, 22, 26, 6, [0.85, 0.88, 0.92], 0.2, -30, 0);
+          w.addBox(S - 25, -36, 0.16, 68, 22, 26, 2, [0.85, 0.88, 0.92], 0.05, 6, 1);
           w.addBox(S - 25, -22.2, 4.6, 28, 0.65, 5.2, 6, [0.22, 0.24, 0.28], 0.2); // porte-cochere canopy
           w.addBox(S - 10, -44, 22, 30, 36, 22, 3, lin('#4c6c80'), 0.2, 10, 2);
           w.addBox(S - 25, -22.8, 16.5, 28, 2.2, 0.45, 5, [1.0, 0.78, 0.22], 0.2);
@@ -2923,10 +2946,12 @@ function makeJogja(nuit) {
         const nc = pick(rng, [[1.0, 0.78, 0.14], [0.12, 0.86, 0.46], [0.98, 0.22, 0.18], [0.14, 0.68, 1.0]]);
         w.addBox(sc, dF - sg * 1.15, 3.92, wd * 0.62, 0.82, 0.28, 5, nuit ? nc : nc.map(c => c * 0.72), 0.25);
         w.objet();
-        if (rng() < 0.24) {
-          w.objet('baliho', sc + wd * 0.45, sg * 15.8);
-          w.addBox(sc + wd * 0.45, sg * 15.8, 0.16, 0.35, 8.2, 0.35, 6, METAL, 0.2);
-          w.addBox(sc + wd * 0.45, sg * 15.8, 5.6, 5.2, 3.2, 0.24, nuit ? 5 : 6, pick(rng, [lin('#e8b824'), lin('#1d6ca8'), lin('#d43428'), lin('#1e7e4a')]), rng());
+        if (rng() < 0.22 && jctDist(sc + wd * 0.45) > 24 && !nearUnderpassDip(sc + wd * 0.45)) {
+          // Sparse compact Indonesian shade tree (pohon angsana) tucked beside sidewalk — NOT tall Miami palms!
+          const ts = sc + wd * 0.48, td = sg * 16.4;
+          w.objet('pohon_jogja', ts, td);
+          w.addBox(ts, td, 0.16, 0.34, 2.6, 0.34, 6, [0.28, 0.19, 0.12], 0.3);
+          w.addBox(ts, td, 2.55, 3.2, 2.4, 3.2, 7, [0.06, 0.26, 0.05], rng());
           w.objet();
         }
         s += wd + 2.5 + rng() * 3.5;
