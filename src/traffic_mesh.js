@@ -6,7 +6,7 @@ const MAP = {
   alphard:   'car/alphard.glb',
   fortuner:  'car/fortuner.glb',
   calya:     'car/trf_avanza.glb',
-  bus:       'car/trf_bus.glb',
+  bus:       'car/trf_bus.glb?v=5',
   mobilbox:  'car/trf_box.glb',
   pertamina: 'car/trf_pertamina.glb',
   tahubulat: 'car/trf_tahubulat.glb',
