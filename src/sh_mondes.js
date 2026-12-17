@@ -1897,14 +1897,15 @@ const STYLES_ENV_A = `
     float on = vPar.y > 0.0 ? step(fb, vPar.y) : 0.5 + 0.5 * sin(6.2832 * fb);
     alb = vec3(0.03);
     neonE = base * (0.12 + 5.0 * on);
-  } else if (style == 29 || (style >= 35 && style <= 39)) {
+  } else if (style == 29 || (style >= 34 && style <= 39)) {
     vec2 uvA = vec2(clamp(u / max(faceW, 0.01), 0.004, 0.996), clamp(1.0 - y / max(H, 0.01), 0.004, 0.996));
     vec2 atlasUV = vec2(0.0);
     if (style == 29) {
       // Top sub-quads of tile (3,3): Green Permenhub RPPJ Gantries
       float gi = mod(floor(vPar.y + 0.5), 2.0);
       atlasUV = (vec2(3.0, 3.0) + vec2(gi * 0.5 + uvA.x * 0.49 + 0.005, uvA.y * 0.49 + 0.005)) * 0.25;
-    } else if (style == 35) atlasUV = (vec2(0.0, 0.0) + uvA) * 0.25; // Indomaret
+    } else if (style == 34) atlasUV = (vec2(2.0, 2.0) + uvA) * 0.25; // Halte Trans Jogja
+    else if (style == 35) atlasUV = (vec2(0.0, 0.0) + uvA) * 0.25; // Indomaret
     else if (style == 36) atlasUV = (vec2(2.0, 0.0) + uvA) * 0.25;   // Alfamart
     else if (style == 37) atlasUV = (vec2(0.0, 1.0) + uvA) * 0.25;   // SPBU Pertamina
     else if (style == 38) {
@@ -1919,7 +1920,7 @@ const STYLES_ENV_A = `
     neonE = alb * ${MONDE.nuit ? '0.92' : '0.22'};
   }
   // Ring Road Rush V4: Real Yogyakarta Ring Road Architectural Facades (15 storefronts/landmarks + terracotta genteng roofs!)
-  if (${(ID === 'jogja' || ID === 'jogja_malam') ? 'true' : 'false'} && style <= 4 && faceW > 3.2 && H > 3.0) {
+  if (${(ID === 'jogja' || ID === 'jogja_malam') ? 'true' : 'false'} && style <= 4 && faceW > 2.2 && H > 2.4) {
     if (roof) {
       if (H < 14.0) {
         float row = sin(vPos.x * 5.2 + vPos.z * 5.2) * 0.5 + 0.5;
@@ -1994,7 +1995,7 @@ export function adapteBox(src) {
   if (iSize.w == 6.0 && iRoad.z == -29.0) {
     vSize.w = 29.0;
     vCol.rgb = ${ID==='aurore'?'vec3(0.02, 0.10, 0.28)':'vec3(0.015, 0.20, 0.085)'};
-  } else if (iSize.w == 6.0 && iRoad.z <= -34.5 && iRoad.z >= -39.5) {
+  } else if (iSize.w == 6.0 && iRoad.z <= -33.5 && iRoad.z >= -39.5) {
     vSize.w = -iRoad.z;
   }`, 'BOX_VS');
     t = rep(t,'gl_Position = uViewProj * vec4(wp, 1.0);',

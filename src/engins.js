@@ -115,6 +115,24 @@ export const ENGINS = {
     wheels: [[-0.88, 1.68], [0.88, 1.68], [-0.88, -1.42], [0.88, -1.42]],
     peintures: ['#f0f0ec', '#e8b620', '#1d5aa6'], peinture2: ['#e6e8ec', '#d8dce0'],
   },
+  pertamina: {
+    nom: 'Tangki Pertamina', L: 8.20, W: 2.35, H: 3.20, masse: 9500, points: 3, vk: 0.78, hc: 1.35, rw: 0.48,
+    boxes: [[0, 1.25, 2.6, 1.05, 0.95, 1.2], [0, 1.55, -1.1, 1.12, 1.18, 2.8]],
+    wheels: [[-0.98, 2.5], [0.98, 2.5], [-0.98, -2.1], [0.98, -2.1]],
+    peintures: ['#cc1616'], peinture2: ['#f2f4f8'],
+  },
+  tahubulat: {
+    nom: 'Mobil Tahu Bulat', L: 3.65, W: 1.62, H: 2.10, masse: 1350, points: 2, vk: 0.84, hc: 0.78, rw: 0.30,
+    boxes: [[0, 0.86, 0.0, 0.80, 0.74, 1.82]],
+    wheels: [[-0.72, 1.12], [0.72, 1.12], [-0.72, -1.10], [0.72, -1.10]],
+    peintures: ['#1a4ea8', '#f2f2ee'], peinture2: ['#ffd100'],
+  },
+  wuling: {
+    nom: 'Wuling Air EV', L: 3.05, W: 1.56, H: 1.63, masse: 860, points: 1, vk: 0.96, hc: 0.62, rw: 0.28,
+    boxes: [[0, 0.76, 0.0, 0.76, 0.64, 1.52]],
+    wheels: [[-0.68, 0.98], [0.68, 0.98], [-0.68, -0.96], [0.68, -0.96]],
+    peintures: ['#d4ecff', '#f7f8fa', '#f6e8b1', '#b7e4c7'], peinture2: ['#1c1e22'],
+  },
   motor: {
     nom: 'Motor', L: 2.1, W: 0.78, H: 1.56, masse: 240, points: 1.3, vk: 1.08, hc: 0.65, rw: 0.31,
     boxes: [[0, 0.72, 0.0, 0.34, 0.45, 0.96], [0, 1.28, -0.04, 0.24, 0.28, 0.30]],
@@ -160,9 +178,9 @@ const GAB_PART = [[[4, 0.45], [0, 0.55]], [[6, 0.30], [7, 0.30], [1, 0.40]], [[2
 export function gabarit(o) { if (o.gab === undefined) echelle(o); return o.gab === undefined ? -1 : o.gab; }
 // <<< DEMAIN-VOITURES
 // <<< PHYSIQUE-EN-LIGNE
-export const TYPES_ENGINS = ['motor', 'ojol', 'polisi', 'alphard', 'fortuner', 'calya', 'mobilbox', 'pickup', 'fourgon', 'bus', 'semi', 'citerne', 'porte', 'pompiers', 'chargeuse', 'betonniere'];
+export const TYPES_ENGINS = ['motor', 'ojol', 'polisi', 'alphard', 'fortuner', 'calya', 'mobilbox', 'pertamina', 'tahubulat', 'wuling', 'pickup', 'fourgon', 'bus', 'semi', 'citerne', 'porte', 'pompiers', 'chargeuse', 'betonniere'];
 // numéro de chaque type pour le nuanceur (uType)
-export const NUM = { pickup: 1, fourgon: 2, bus: 3, semi: 4, remorque: 5, citerne: 6, porte: 7, pompiers: 8, chargeuse: 9, betonniere: 10, motor: 11, ojol: 12, polisi: 13, alphard: 14, fortuner: 15, calya: 16, mobilbox: 17 };
+export const NUM = { pickup: 1, fourgon: 2, bus: 3, semi: 4, remorque: 5, citerne: 6, porte: 7, pompiers: 8, chargeuse: 9, betonniere: 10, motor: 11, ojol: 12, polisi: 13, alphard: 14, fortuner: 15, calya: 16, mobilbox: 17, pertamina: 18, tahubulat: 19, wuling: 20 };
 
 // --- cotes dérivées, calculées une fois ---
 for (const [k, E] of Object.entries(ENGINS)) {
@@ -256,10 +274,10 @@ const PART_ESSAI = +new URLSearchParams(location.search).get('engpart') || (MOND
 const JOGJA_POOL = [
   'motor', 'motor', 'motor', 'motor',
   'ojol', 'ojol', 'ojol',
-  'calya', 'calya', 'calya', 'calya',
-  'fortuner', 'fortuner', 'fortuner',
-  'mobilbox', 'mobilbox', 'mobilbox',
-  'bus', 'bus', 'bus',
+  'calya', 'calya', 'wuling', 'wuling', 'wuling',
+  'fortuner', 'fortuner', 'tahubulat', 'tahubulat', 'tahubulat',
+  'mobilbox', 'mobilbox', 'pertamina', 'pertamina', 'pertamina',
+  'bus', 'bus', 'bus', 'bus',
   'alphard', 'alphard',
   'polisi', 'polisi',
   'pickup', 'fourgon', 'semi', 'citerne'

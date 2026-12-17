@@ -1,20 +1,22 @@
-// Ring Road Rush V4 — 100% Real Hand-Modeled 3D Indonesian Traffic Manager (Zero Boxy Cars!)
+// Ring Road Rush V4.1 — 100% Real Hand-Modeled 3D Indonesian Traffic Manager (Zero Boxy Cars!)
 import { CarMesh } from './carmesh.js';
 
 const MAP = {
-  polisi:   'car/trf_polisi.glb',
-  alphard:  'car/alphard.glb',
-  fortuner: 'car/fortuner.glb',
-  calya:    'car/trf_avanza.glb',
-  bus:      'car/trf_bus.glb',
-  mobilbox: 'car/trf_box.glb',
-  yaris:    'car/yaris.glb',
-  avanza:   'car/trf_avanza.glb',
-  civic:    'car/civic.glb',
+  polisi:    'car/trf_polisi.glb',
+  alphard:   'car/alphard.glb',
+  fortuner:  'car/fortuner.glb',
+  calya:     'car/trf_avanza.glb',
+  bus:       'car/trf_bus.glb',
+  mobilbox:  'car/trf_box.glb',
+  pertamina: 'car/trf_pertamina.glb',
+  tahubulat: 'car/trf_tahubulat.glb',
+  wuling:    'car/trf_wuling.glb',
+  yaris:     'car/yaris.glb',
+  avanza:    'car/trf_avanza.glb',
+  civic:     'car/civic.glb',
 };
-const REGULAR_KEYS = ['yaris', 'avanza', 'civic', 'fortuner', 'alphard'];
+const REGULAR_KEYS = ['yaris', 'avanza', 'wuling', 'civic', 'fortuner', 'alphard', 'tahubulat'];
 
-// Realistic Indonesian street car paint palette (Pearl White, Silver, Black, Gunmetal, Red, Navy)
 export const INDO_PAINTS = [
   [0.86, 0.87, 0.89],
   [0.58, 0.60, 0.64],

@@ -28,7 +28,7 @@ if (cover) document.documentElement.classList.add('cover');
 if (!startParams.has('cap') && !startParams.has('source')) {
   const entry = document.createElement('link');
   entry.rel = 'modulepreload';
-  entry.href = './pilotage.js?v=5206515c385b7f';
+  entry.href = './pilotage.js?v=cd1ba1e4313bde';
   document.head.append(entry);
 }
 </script>
@@ -262,10 +262,10 @@ if (!showTitle && !film && !query.has('cap') && query.get('hud') !== '0') {
 const box = document.getElementById('err');
 async function launch() {
   box.dataset.stage = 'Loading';
-  if (showTitle) return import('./title.mjs?v=5');
+  if (showTitle) return import('./title.mjs?v=6');
   if (film) return import('./capture/reel.js');
   if (query.has('cap') || query.has('source')) return import('./src/main.js');
-  const entry = './pilotage.js?v=5206515c385b7f';
+  const entry = './pilotage.js?v=cd1ba1e4313bde';
   // Un échec réseau peut rester mémorisé pour toute la vie de la page.
   // Seul le téléchargement est repris, jamais une partie déjà initialisée.
   let engine;
@@ -282,7 +282,12 @@ async function launch() {
   return engine.start();
 }
 window.driveBoot = launch();
-window.driveBoot.then(() => waiting?.remove(), error => {
+window.driveBoot.then(async () => {
+  if (waiting && window.game && window.game.ready) {
+    await Promise.race([window.game.ready, new Promise(r => setTimeout(r, 9000))]);
+  }
+  waiting?.remove();
+}, error => {
   waiting?.remove();
   window.filmError = String(error);
   console.error(error);

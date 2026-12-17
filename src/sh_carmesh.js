@@ -431,7 +431,7 @@ void main(){
         col += vec3(0.94, 0.98, 1.0) * (11.5 * ng);
       }
     }
-    alpha = (1.0 - Fg) * (m < 2.5 ? 0.06 : 0.85);
+    alpha = (1.0 - Fg) * (m < 2.5 ? 0.26 : 0.88);
     // Fils chauffants sous le verre, sérigraphie en bord de lunette.
     if(m<2.5){
       bool rear=vRest.z<-.68&&abs(n.z)>.28;

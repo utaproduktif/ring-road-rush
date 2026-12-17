@@ -839,7 +839,7 @@ function drawHeroMesh(c, pass) {
   pr.set('uShadowOn', heroMesh.shOk && OMBRE_PROPRE ? 1 : 0); pr.set('uShadowMat', heroMesh.shMat); pr.set('uShadow', 4);
   gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, heroMesh.shTex);
   crash.carUniforms(pr, c);
-  if (MESH_CULL) { gl.enable(gl.CULL_FACE); gl.cullFace(MESH_CULL); } else gl.disable(gl.CULL_FACE);
+  gl.disable(gl.CULL_FACE); // V4.1: prevent single-sided Sketchfab panels from looking bolong-bolong!
   const dm = crash.on && crash.pb ? crash.pb.dm : null;
   if (pass === 0) {
     heroMesh.drawOpaque(c, dm);
@@ -1222,7 +1222,7 @@ function dessinerEngins() {
     mpr.set('uEnv', 2); mpr.set('uEnvOn', ENV.on ? 1 : 0);
     mpr.set('uShadowOn', 0); mpr.set('uShadow', 4); mpr.set('uDmgOn', 0); mpr.set('uVitre', 0);
     mpr.set('uTime', time);
-    gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+    gl.disable(gl.CULL_FACE);
     for (const e of meshEngs) {
       const m = trafficMeshes.get(e.type);
       const b = world.road.at(e.s, tA);
@@ -1440,7 +1440,7 @@ function render() {
     mpr.set('uEnv', 2); mpr.set('uEnvOn', ENV.on ? 1 : 0);
     mpr.set('uShadowOn', 0); mpr.set('uShadow', 4); mpr.set('uDmgOn', 0); mpr.set('uVitre', 0);
     mpr.set('uTime', time); mpr.set('uStrobe', 0);
-    gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+    gl.disable(gl.CULL_FACE);
     const tmpPose = { pos: [0, 0, 0], rot: new Float32Array(9) };
     for (const item of regMeshCars) {
       const c = item.c, rm = item.m;
@@ -1833,7 +1833,7 @@ updateCamera(0);
 errBox.dataset.stage = 'First frame · ' + MONDE.id;
 if (!CAP && !lost) await warmRenderer();
 delete errBox.dataset.stage;
-window.game = { scenery, ready: Promise.all([meshReady, peopleReady]).then(() => ({triangles: heroMesh.tris, people: pietons.pret})), stunt, world, cam, gl, T, race, get time() { return time; }, input };
+window.game = { scenery, ready: Promise.all([meshReady, peopleReady, trafficMeshes ? trafficMeshes.ready : Promise.resolve()]).then(() => ({triangles: heroMesh.tris, people: pietons.pret, traffic: true})), stunt, world, cam, gl, T, race, get time() { return time; }, input };
 // >>> CRASH
 window.game.crash = crash;
 window.game.score = score;

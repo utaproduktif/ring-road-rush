@@ -2482,6 +2482,72 @@ function rambuHijau(w, S, isStart, nuit, signIdx = 0) {
   w.objet();
 }
 
+
+function buildHalteTransJogja(w, sc, sg, nuit) {
+  // Elevated green/yellow Halte Trans Jogja BRT shelter on Jalur Lambat / Trotoar edge!
+  const dh = sg * 14.9;
+  w.objet('halte_transjogja', sc, dh);
+  // Concrete elevated platform + yellow hazard strip
+  w.addBox(sc, dh, 0.16, 15.0, 0.95, 3.0, 6, [0.36, 0.38, 0.40], 0.2);
+  w.addBox(sc, dh - sg * 1.46, 1.02, 15.0, 0.14, 0.16, 6, [0.98, 0.80, 0.04], 0.2);
+  // Main shelter cabin using style -34 (Halte Trans Jogja photoreal facade!)
+  w.addBox(sc, dh, 1.10, 12.6, 2.75, 2.6, 6, [0.02, 0.48, 0.22], 0.2, -34, 0);
+  // Signature Trans Jogja curved-look green roof canopy + yellow trim
+  w.addBox(sc, dh - sg * 0.25, 3.85, 14.2, 0.38, 3.5, 6, [0.0, 0.44, 0.18], 0.2);
+  w.addBox(sc, dh - sg * 1.98, 3.76, 14.2, 0.16, 0.14, 5, [1.0, 0.82, 0.04], 0.2);
+  // Access ramp at front & rear
+  w.addBox(sc - 8.6, dh, 0.16, 2.6, 0.48, 2.4, 6, [0.46, 0.48, 0.50], 0.2);
+  w.addBox(sc + 8.6, dh, 0.16, 2.6, 0.48, 2.4, 6, [0.46, 0.48, 0.50], 0.2);
+  // Warm interior ceiling glow
+  if (nuit) w.addBox(sc, dh, 3.62, 11.4, 0.10, 1.8, 5, [1.0, 0.96, 0.84], 0.1);
+  w.objet();
+}
+
+function buildPembatasJalur(w, S0, nuit) {
+  // Physical 3D Pembatas Jalur Cepat / Jalur Lambat concrete island curbs (d = +-8.65m)
+  // with yellow-black chevron noses (-38) & blue JALUR CEPAT | JALUR LAMBAT signs (-39)
+  for (const sg of [-1, 1]) {
+    const d = sg * 8.65;
+    for (let s = S0 + 24; s < S0 + 108; s += 42) {
+      if (jctDist(s) < 28 || inUnderpass(s)) continue;
+      w.objet('pembatas_jalur', s, d);
+      // Raised kanstin concrete island body
+      w.addBox(s, d, 0.14, 30.0, 0.34, 1.25, 6, [0.68, 0.67, 0.64], 0.2);
+      // Yellow-black chevron impact nose at leading end (style -38)
+      w.addBox(s - 15.2, d, 0.16, 0.55, 0.92, 1.05, 6, [0.95, 0.78, 0.05], 0.2, -38, 0);
+      // Blue JALUR CEPAT | JALUR LAMBAT reflective signpost
+      w.addBox(s - 14.8, d, 0.16, 0.14, 2.45, 0.14, 6, [0.74, 0.76, 0.78], 0.2);
+      w.addBox(s - 14.8, d, 2.10, 0.18, 0.68, 1.18, 6, [0.05, 0.32, 0.72], 0.2, -39, 0);
+      // Solar yellow cat's-eye reflector on top
+      w.addBox(s - 14.8, d, 2.52, 0.22, 0.18, 0.22, 25, [1.0, 0.72, 0.04], 0.3, 1.6, 0.5);
+      w.objet();
+    }
+  }
+}
+
+function buildLampuMerahCantilever(w, S, nuit) {
+  // Overhead Indonesian Ring Road Cantilever Lampu Merah (Traffic Light Gantry) at each Simpang!
+  for (const side of [-1, 1]) {
+    const s = S + side * 10.6;
+    const dPole = side * 8.4;
+    w.objet('lampu_merah', s, dPole);
+    // Vertical steel pole on median island
+    w.addBox(s, dPole, 0.16, 0.28, 6.2, 0.28, 6, [0.64, 0.66, 0.70], 0.2);
+    // Overhead horizontal cantilever arm reaching over Jalur Cepat
+    w.addBox(s, dPole - side * 3.1, 5.95, 0.24, 0.24, 6.4, 6, [0.64, 0.66, 0.70], 0.2);
+    // Two 3-lens signal heads hanging over fast lanes
+    for (const laneOff of [1.8, 4.9]) {
+      const dl = dPole - side * laneOff;
+      w.addBox(s, dl, 5.10, 0.36, 1.15, 0.42, 6, [0.04, 0.04, 0.05], 0.2);
+      // Red / Amber / Green glowing lenses (pulsing traffic signal feel!)
+      w.addBox(s - side * 0.19, dl, 5.44, 0.06, 0.24, 0.24, 25, [1.0, 0.10, 0.06], 0.1, 0.12, 0.48);
+      w.addBox(s - side * 0.19, dl, 5.10, 0.06, 0.24, 0.24, 25, [1.0, 0.68, 0.04], 0.5, 0.12, 0.16);
+      w.addBox(s - side * 0.19, dl, 4.76, 0.06, 0.24, 0.24, 25, [0.08, 0.96, 0.36], 0.8, 0.12, 0.48);
+    }
+    w.objet();
+  }
+}
+
 function makeJogja(nuit) {
   const RUKO = nuit
     ? [lin('#4e4640'), lin('#3b444f'), lin('#544038'), lin('#3e4a44'), lin('#594c3c'), lin('#3a3c44')]
@@ -2554,6 +2620,7 @@ function makeJogja(nuit) {
       const S0 = b * 120;
       this.sideJogja(w, b, -1);
       buildUnderpassBlock(w, S0, nuit);
+      buildPembatasJalur(w, S0, nuit);
       for (let s = S0 + 8; s < S0 + 120; s += 32) {
         if (jctDist(s) < 18 || inUnderpass(s)) continue;
         lampadaire(w, s, -8.6, 0.16, -1, nuit);
@@ -2562,6 +2629,7 @@ function makeJogja(nuit) {
       const S = Math.round((S0 + 60) / JCT) * JCT;
       if (S >= S0 && S < S0 + 120) {
         feux(w, S);
+        buildLampuMerahCantilever(w, S, nuit);
         const sm = Math.round(ringMod(S));
         const jIdx = Math.round(sm / JCT) % 12;
         if (sm === 0 || sm === RING_LEN) {
@@ -2674,8 +2742,9 @@ function makeJogja(nuit) {
       // Block 5 (s=600..720, right ABOVE Underpass Kaliurang/Jakal ramp!): guaranteed INDOMARET on right (s=625) + Ruko!
       let reservedStart = -1, reservedEnd = -1;
       if (blk === 0 && sg > 0) {
+        buildHalteTransJogja(w, S0 + 46, sg, nuit);
         buildIndomaret(w, S0 + 86, sg, nuit);
-        reservedStart = S0 + 70; reservedEnd = S0 + 104;
+        reservedStart = S0 + 34; reservedEnd = S0 + 104;
       } else if (blk === 0 && sg < 0) {
         buildAlfamart(w, S0 + 86, sg, nuit);
         reservedStart = S0 + 70; reservedEnd = S0 + 104;
@@ -2690,6 +2759,12 @@ function makeJogja(nuit) {
         if (jctDist(sc) > 26) {
           buildIndomaret(w, sc, sg, nuit);
           reservedStart = sc - 16; reservedEnd = sc + 16;
+        }
+      } else if (sg > 0 && blk % 4 === 2) {
+        const sc = S0 + 56;
+        if (jctDist(sc) > 28 && !inUnderpass(sc)) {
+          buildHalteTransJogja(w, sc, sg, nuit);
+          reservedStart = sc - 14; reservedEnd = sc + 14;
         }
       } else if (sg < 0 && blk % 4 === 1) {
         const sc = S0 + 58;

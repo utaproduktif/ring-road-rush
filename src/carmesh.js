@@ -28,13 +28,13 @@ function classifyGltfMat(mObj) {
   if (/tyre|tire|rubber|tread|sidewall|ban|lambert9|lambert10/.test(n)) return { slot: 'rubber', col: [bc[0], bc[1], bc[2]], isGlass: false, imgIdx, tintable: false };
   if (/red_glass|tail|brake_light|stop|rear_light|lampu_belakang|firebrick/.test(n)) return { slot: 'lens_red', col: [bc[0], bc[1], bc[2]], isGlass: false, imgIdx, tintable: false };
   if (/\borange\b|\bamber\b|turn_sig|blinker|sein/.test(n)) return { slot: 'lens_amber', col: [bc[0], bc[1], bc[2]], isGlass: false, imgIdx, tintable: false };
-  if (/glass|window|windshield|kaca|vitre/.test(n)) return { slot: 'glass', col: [bc[0], bc[1], bc[2]], isGlass: true, imgIdx, tintable: false };
+  if (/glass|window|windshield|kaca|vitre/.test(n) && !/frame|trim|rubber|seal|pillar|body|door|cabin|interior|dash|seat|mirror|light|lamp|red|amber|orange|emblem|chrome/.test(n)) return { slot: 'glass', col: [bc[0], bc[1], bc[2]], isGlass: true, imgIdx, tintable: false };
   if (/rim|wheel|velg|alloy/.test(n)) return { slot: 'wheel_metal', col: [bc[0], bc[1], bc[2]], isGlass: false, imgIdx, tintable: false };
   if (/brake|caliper|disc|rotor/.test(n)) return { slot: 'brake', col: [bc[0], bc[1], bc[2]], isGlass: false, imgIdx, tintable: false };
   if (/mirror|chrome|exhaust|metal|emblem|logo|badge|silver/.test(n)) return { slot: 'chrome', col: [bc[0], bc[1], bc[2]], isGlass: false, imgIdx, tintable: false };
   if (/light|lamp|head|led|hl_/.test(n)) return { slot: 'reflector', col: [bc[0], bc[1], bc[2]], isGlass: false, imgIdx, tintable: false };
   if (/cabin|interior|dash|leather|seat|plastic|grid|grille|engine|trim|black|dark|chassis|under|frame|vent/.test(n)) return { slot: 'black', col: [bc[0], bc[1], bc[2]], isGlass: false, imgIdx, tintable: false };
-  if (alphaMode === 'BLEND' && bc[3] < 0.65 && imgIdx < 0) return { slot: 'glass', col: [bc[0], bc[1], bc[2]], isGlass: true, imgIdx, tintable: false };
+  if (alphaMode === 'BLEND' && bc[3] < 0.35 && imgIdx < 0 && !/cabin|interior|body|door|seat|trim|frame|wheel|tire/.test(n)) return { slot: 'glass', col: [bc[0], bc[1], bc[2]], isGlass: true, imgIdx, tintable: false };
   // Very dark non-textured material -> black trim
   const lum = bc[0] * 0.3 + bc[1] * 0.59 + bc[2] * 0.11;
   if (imgIdx < 0 && lum < 0.08 && met < 0.5 && rgh > 0.45) return { slot: 'black', col: [bc[0], bc[1], bc[2]], isGlass: false, imgIdx, tintable: false };

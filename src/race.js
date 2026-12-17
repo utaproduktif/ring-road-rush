@@ -30,6 +30,9 @@ export class Race {
     this.prevS = 40;
     this.topSpeed = 0;
     this.nearMisses = 0;
+    this.integrity = 100;
+    this._crashHandled = false;
+    this._lastV = 21;
     this.wreckTimer = 0;
     this.submitted = false;
     this.lastMul = 1.0;
@@ -52,7 +55,7 @@ export class Race {
     this.rivals = []; // Keep empty so main.js rival hooks stay clean
 
     if (this.crash && this.isJogja && !query.has('cap')) {
-      this.crash.noAutoRespawn = true;
+      this.crash.noAutoRespawn = false;
     }
     if (this.isJogja && !this.hudHidden) this._buildHud();
   }
@@ -93,7 +96,11 @@ export class Race {
       <div class="rrr-tunnel" id="rrr-tunnel"><b></b><span></span></div>
 
       <div class="rrr-bot-right">
-        <div class="rrr-spd"><b id="rrr-kmh">0</b><span>KM/H</span></div>
+        <div class="rrr-int-wrap">
+          <div class="rrr-int-hdr"><span>🛡️ INTEGRITY</span><b id="rrr-int-val">100%</b></div>
+          <div class="rrr-int-bar"><div class="rrr-int-fill" id="rrr-int-fill" style="width:100%"></div></div>
+        </div>
+        <div class="rrr-spd"><b id="rrr-kmh">0</b><span>KM/H · MAX ${VEH.maxKmh}</span></div>
         <div class="rrr-nitro-wrap">
           <span>NITRO</span>
           <div class="rrr-nitro-bar"><i id="rrr-nitro-fill" style="width:75%"></i></div>
@@ -147,6 +154,8 @@ export class Race {
       lap: d.querySelector('#rrr-lap'),
       dist: d.querySelector('#rrr-dist'),
       kmh: d.querySelector('#rrr-kmh'),
+      intVal: d.querySelector('#rrr-int-val'),
+      intFill: d.querySelector('#rrr-int-fill'),
       nitro: d.querySelector('#rrr-nitro-fill'),
       sector: d.querySelector('#rrr-sector'),
       toast: d.querySelector('#rrr-toast'),
@@ -242,10 +251,29 @@ export class Race {
     const kmh = Math.abs(p.v || 0) * 3.6;
 
     // Detect fatal crash -> 2.4s dramatic slow-motion crash spectacle -> Game Over!
-    if (this.phase === 'racing' && this.crash && this.crash.playerDyn) {
-      this.phase = 'wrecked';
-      this.wreckTimer = 0;
-      this._toast('💥 VEHICLE WRECKED!');
+        // V4.1 Non-Total Crash Recovery + Car Integrity (100% -> 0%)
+    if (this.phase === 'racing' && this.crash) {
+      if (this.crash.on && !this._crashHandled) {
+        this._crashHandled = true;
+        const impactKmh = Math.max(kmh, Math.abs(this._lastV || 0) * 3.6);
+        const dmg = impactKmh >= 185 ? 100 : Math.round(Math.min(54, Math.max(28, impactKmh * 0.34)));
+        this.integrity = Math.max(0, this.integrity - dmg);
+        if (this.integrity <= 0) {
+          this.crash.noAutoRespawn = true;
+          this.phase = 'wrecked';
+          this.wreckTimer = 0;
+          this._toast('💥 TOTALED! VEHICLE WRECKED!');
+        } else {
+          this.crash.noAutoRespawn = false;
+          this._toast(`⚠️ DAMAGED -${dmg}% · INTEGRITY ${this.integrity}%`);
+        }
+      } else if (!this.crash.on && this._crashHandled) {
+        this._crashHandled = false;
+        this._toast(`✅ RECOVERED · INTEGRITY ${this.integrity}%`);
+      }
+    }
+    if (this.phase === 'racing' && !(this.crash && this.crash.on)) {
+      this._lastV = p.v || 0;
     }
     if (this.phase === 'wrecked') {
       this.wreckTimer += Math.min(dt, 0.05);
@@ -278,8 +306,10 @@ export class Race {
       this.nitroActive = wantNitro && this.nitro > 4 && kmh > 25;
       if (this.nitroActive) {
         this.nitro = Math.max(0, this.nitro - dt * 28);
-        p.v = Math.min(VEH.nitroMax || 88, p.v + dt * 16);
+        p.v = Math.min(VEH.nitroMax || 56, p.v + dt * 16);
       } else {
+        const cap = VEH.vmax || 50;
+        if (p.v > cap) p.v = Math.max(cap, p.v - dt * 14);
         this.nitro = Math.min(100, this.nitro + dt * 9.5);
       }
 
@@ -331,8 +361,13 @@ export class Race {
     this._el.lap.textContent = String(this.lap);
     this._el.dist.textContent = (this.distM / 1000).toFixed(1);
     this._el.kmh.textContent = String(Math.round(kmh));
+    if (this._el.intVal && this._el.intFill) {
+      this._el.intVal.textContent = this.integrity + '%';
+      this._el.intFill.style.width = this.integrity + '%';
+      this._el.intFill.style.background = this.integrity > 60 ? '#22c55e' : (this.integrity > 30 ? '#f59e0b' : '#ef4444');
+    }
     this._el.nitro.style.width = `${Math.round(this.nitro)}%`;
-    this._el.sector.textContent = ringSector(sm) || 'RING ROAD YOGYAKARTA';
+    const _sec = ringSector(sm); this._el.sector.textContent = (typeof _sec === 'string' ? _sec : (_sec && (_sec.name || _sec.label))) || 'RING ROAD YOGYAKARTA';
     this._drawMinimap(sm);
   }
 

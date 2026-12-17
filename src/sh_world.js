@@ -202,6 +202,14 @@ ${wetRoad?`
   // ligne d'arrêt de chaque sens (les files s'arrêtent à 9,5 m du centre)
   float arr = R_ARRET * enJ * (1.0 - smoothstep(0.20, 0.20 + fws, abs(abs(cj) - 9.75))) * step(0.0, -cj * d) * (1.0 - smoothstep(7.0, 7.1, lane)) * step(0.3, lane);
   float jau = 0.0;      // marquages jaunes du niveau
+  if (${MONDE.ring ? 'true' : 'false'}) {
+    // Ring Road Yogyakarta Yellow Box Junction (Kotak Kuning) at every Simpang intersection!
+    float jb = (1.0 - smoothstep(5.4, 5.4 + fws, abs(cj))) * (1.0 - smoothstep(7.0, 7.1, lane));
+    float jh1 = lineAA((fract((s + d) / 2.4) - 0.5) * 2.4, 0.085, fws + fwd);
+    float jh2 = lineAA((fract((s - d) / 2.4) - 0.5) * 2.4, 0.085, fws + fwd);
+    float jcad = max(lineAA(abs(cj) - 5.3, 0.095, fws), lineAA(lane - 6.85, 0.095, fwm) * step(abs(cj), 5.4));
+    jau = max(jau, max(max(jh1, jh2) * (1.0 - sat(fws * 1.4)), jcad) * jb);
+  }
   { float u = R_NIVS - s;
     if (R_NIVM == 1) {      // bouche-carrefour : damier jaune en biais dans tout le croisement, et son cadre
       float bx = (1.0 - smoothstep(5.0, 5.0 + fws, abs(u))) * (1.0 - smoothstep(7.0, 7.1, lane));
