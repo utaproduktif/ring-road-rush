@@ -1,213 +1,311 @@
-/* Ring Road Rush V4.1 — Ultra-Clean Visual-First Title Screen */
+/* RING ROAD RACE — Yogyakarta (V5.1 AAA 2-Step Home Screen & Garage UI) */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
   width: 100%; min-height: 100%;
-  background: radial-gradient(circle at 50% 0%, #1c2434 0%, #0b0e15 70%);
+  background: #070a12;
   color: #f8fafc;
   font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
-#rrr-title {
-  min-height: 100vh;
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: 20px 18px 28px;
-  display: flex;
+
+#rrr-app { position: relative; min-height: 100dvh; width: 100%; }
+
+/* Cinematic Full-Bleed Background Stage */
+.bg-stage { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
+.bg-img {
+  position: absolute; inset: -3%;
+  background: url('../titre/home_bg.jpg?v=1') center 58% / cover no-repeat;
+  animation: slowDrift 26s ease-in-out infinite alternate;
+  filter: saturate(1.08);
+}
+@keyframes slowDrift {
+  0%   { transform: scale(1.02) translate3d(0, 0, 0); }
+  100% { transform: scale(1.09) translate3d(-1.2%, -0.8%, 0); }
+}
+.bg-vignette {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 34%, rgba(7, 11, 22, 0.30) 0%, rgba(6, 9, 18, 0.78) 72%, rgba(5, 7, 14, 0.92) 100%),
+    linear-gradient(180deg, rgba(6, 10, 20, 0.62) 0%, rgba(6, 10, 20, 0.18) 42%, rgba(5, 8, 16, 0.72) 100%);
+}
+
+/* Shared View Layering */
+.view {
+  position: relative; z-index: 2;
+  min-height: 100dvh;
+  display: none;
   flex-direction: column;
-  justify-content: center;
-  gap: 16px;
 }
-.t-top {
-  display: flex;
-  align-items: center;
+.view.active { display: flex; animation: fadeUp .28s ease-out; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.btn-glass {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 15px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(12, 16, 28, 0.56);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  color: #f1f5f9; font-size: 12px; font-weight: 800; letter-spacing: 0.08em;
+  cursor: pointer; transition: all .16s ease;
+}
+.btn-glass:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(251, 191, 36, 0.55); }
+
+/* ================= SCREEN 1: HERO HOME SCREEN ================= */
+.view-home {
   justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  padding: clamp(16px, 3vw, 28px) clamp(18px, 4vw, 40px);
 }
-.t-brand { display: flex; align-items: baseline; gap: 10px; }
-.t-logo {
-  font-size: clamp(26px, 4vw, 40px);
-  font-weight: 900;
-  letter-spacing: -0.03em;
-  line-height: 1;
+.home-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
 }
-.t-logo span { color: #fbbf24; }
-.t-pill {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  padding: 4px 10px;
-  border-radius: 99px;
-  background: rgba(251, 191, 36, 0.14);
-  color: #fbbf24;
-  border: 1px solid rgba(251, 191, 36, 0.35);
-}
-.t-controls-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.t-name-input {
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 600;
-  padding: 10px 14px;
-  border-radius: 12px;
-  width: 200px;
-  outline: none;
-  transition: border-color .15s, background .15s;
-}
-.t-name-input::placeholder { color: rgba(255, 255, 255, 0.42); }
-.t-name-input:focus { border-color: #fbbf24; background: rgba(255, 255, 255, 0.11); }
-
-.t-wx {
-  display: inline-flex;
-  background: rgba(255, 255, 255, 0.06);
+.home-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 7px 13px; border-radius: 999px;
+  background: rgba(12, 16, 28, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 12px;
-  padding: 3px;
+  backdrop-filter: blur(10px);
+  font-size: 11px; font-weight: 800; letter-spacing: 0.14em; color: rgba(248, 250, 252, 0.88);
 }
-.t-wx button {
-  border: 0;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.65);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  padding: 7px 12px;
-  border-radius: 9px;
-  cursor: pointer;
-  transition: all .15s;
-}
-.t-wx button.on {
-  background: #fbbf24;
-  color: #0b0e15;
+.home-badge .dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #22c55e; box-shadow: 0 0 10px #22c55e;
 }
 
-/* 6 Clickable Real 3D Car Picture Cards */
-.t-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+.home-center {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  margin-top: -4vh;
+  gap: 14px;
 }
-.t-card {
-  position: relative;
-  border: 2px solid rgba(255, 255, 255, 0.10);
-  background: #121722;
-  border-radius: 14px;
-  overflow: hidden;
+.home-title {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline;
+  gap: 0 16px;
+  font-size: clamp(44px, 8.2vw, 96px);
+  font-weight: 900; font-style: italic;
+  line-height: 0.96; letter-spacing: -0.03em;
+  text-shadow: 0 10px 40px rgba(0, 0, 0, 0.70);
+}
+.home-title .t-main { color: #ffffff; }
+.home-title .t-accent {
+  background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 8px 24px rgba(245, 158, 11, 0.35));
+}
+
+.home-sub {
+  display: flex; align-items: center; gap: 16px;
+  margin-bottom: 18px;
+}
+.sub-line {
+  width: clamp(32px, 6vw, 72px); height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.85), transparent);
+}
+.sub-txt {
+  font-size: clamp(14px, 2vw, 21px);
+  font-weight: 800; letter-spacing: 0.38em;
+  color: #fde68a;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.8);
+  padding-left: 0.38em;
+}
+
+.btn-start {
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+  min-width: clamp(210px, 26vw, 270px);
+  padding: 18px 42px;
+  border: 0; border-radius: 14px;
+  background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
+  color: #090d16;
+  font-size: clamp(18px, 2.2vw, 22px);
+  font-weight: 900; letter-spacing: 0.16em;
   cursor: pointer;
-  padding: 0;
-  text-align: left;
-  color: inherit;
+  box-shadow: 0 14px 40px rgba(245, 158, 11, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+}
+.btn-start:hover {
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 20px 52px rgba(245, 158, 11, 0.56);
+  filter: brightness(1.04);
+}
+.btn-start:active { transform: translateY(0) scale(0.99); }
+
+.home-foot {
+  text-align: center;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.16em;
+  color: rgba(226, 232, 240, 0.58);
+}
+
+/* ================= SCREEN 2: VEHICLE GARAGE ================= */
+.view-garage {
+  background: rgba(7, 10, 18, 0.80);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  max-width: 1120px; width: 100%; margin: 0 auto;
+  padding: 18px 20px 22px;
+  gap: 16px;
+  justify-content: space-between;
+}
+.g-top {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+}
+.g-left { display: flex; align-items: center; gap: 14px; }
+.g-kicker {
+  font-size: 10px; font-weight: 800; letter-spacing: 0.22em; color: #fbbf24;
+}
+.g-title {
+  font-size: clamp(20px, 2.8vw, 30px); font-weight: 900; font-style: italic;
+  letter-spacing: -0.02em; line-height: 1.05;
+}
+.g-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.g-input {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #fff; font-size: 14px; font-weight: 700;
+  padding: 9px 14px; border-radius: 11px; width: 185px; outline: none;
+}
+.g-input::placeholder { color: rgba(255, 255, 255, 0.42); }
+.g-input:focus { border-color: #fbbf24; background: rgba(255, 255, 255, 0.13); }
+
+.g-wx {
+  display: inline-flex; padding: 3px; border-radius: 11px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.g-wx button {
+  border: 0; background: transparent; color: rgba(255, 255, 255, 0.65);
+  font-size: 12px; font-weight: 800; letter-spacing: 0.06em;
+  padding: 7px 12px; border-radius: 8px; cursor: pointer; transition: all .15s;
+}
+.g-wx button.on { background: #fbbf24; color: #090d16; }
+
+/* 6 Vehicle Cards */
+.g-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px;
+}
+.v-card {
+  border: 2px solid rgba(255, 255, 255, 0.10);
+  background: rgba(16, 21, 34, 0.88);
+  border-radius: 15px; overflow: hidden;
+  padding: 0; color: inherit; text-align: left; cursor: pointer;
   transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
 }
-.t-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(251, 191, 36, 0.55);
-}
-.t-card.on {
+.v-card:hover { transform: translateY(-2px); border-color: rgba(251, 191, 36, 0.55); }
+.v-card.on {
   border-color: #fbbf24;
-  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.25), 0 12px 28px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.28), 0 14px 32px rgba(0, 0, 0, 0.55);
 }
-.t-card-img {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  display: block;
-  object-fit: cover;
-  background: #0b0e15;
+.v-media { position: relative; background: #0a0d16; }
+.v-img { width: 100%; aspect-ratio: 16 / 9; display: block; object-fit: cover; }
+.v-tag {
+  position: absolute; top: 8px; left: 8px;
+  padding: 3px 8px; border-radius: 6px;
+  background: rgba(7, 10, 18, 0.72); backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 9px; font-weight: 800; letter-spacing: 0.12em; color: #cbd5e1;
 }
-.t-card-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 9px 11px;
-  gap: 6px;
+.v-check {
+  position: absolute; top: 8px; right: 8px;
+  width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: #fbbf24; color: #090d16;
+  font-size: 13px; font-weight: 900;
+  opacity: 0; transform: scale(0.7); transition: all .15s ease;
 }
-.t-card-name {
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.v-card.on .v-check { opacity: 1; transform: scale(1); }
+
+.v-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 7px; }
+.v-row { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.v-name {
+  font-size: 14px; font-weight: 800; letter-spacing: 0.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.t-card-spd {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  padding: 3px 7px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.09);
-  color: #fbbf24;
-  white-space: nowrap;
+.v-spd { font-size: 12px; font-weight: 900; color: #fbbf24; white-space: nowrap; }
+.v-spd small { font-size: 9px; opacity: 0.75; }
+.v-bar {
+  height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.10); overflow: hidden;
+}
+.v-bar i {
+  display: block; height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, #f59e0b, #fde047);
 }
 
-/* Bottom Row: ONE Bold PLAY Button + Compact Top 5 Leaderboard */
-.t-bottom {
-  display: grid;
-  grid-template-columns: 1fr 340px;
-  gap: 14px;
-  align-items: stretch;
+/* Garage Footer Action Bar */
+.g-foot {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+  padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.10);
 }
-.t-play-wrap {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-.t-play {
-  width: 100%;
-  height: 100%;
-  min-height: 68px;
-  border: 0;
-  border-radius: 16px;
-  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
-  color: #0b0e15;
-  font-size: 22px;
-  font-weight: 900;
-  letter-spacing: 0.14em;
+.g-summary { display: flex; flex-direction: column; gap: 2px; }
+.g-summary strong { font-size: 16px; font-weight: 900; }
+.g-summary span { font-size: 12px; font-weight: 600; color: rgba(226, 232, 240, 0.72); }
+.g-actions { display: flex; align-items: center; gap: 10px; }
+.btn-race {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 14px 34px; border: 0; border-radius: 13px;
+  background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
+  color: #090d16; font-size: 16px; font-weight: 900; letter-spacing: 0.12em;
   cursor: pointer;
-  box-shadow: 0 10px 30px rgba(245, 158, 11, 0.32);
-  transition: transform .14s ease, filter .14s ease;
+  box-shadow: 0 10px 30px rgba(245, 158, 11, 0.38);
+  transition: transform .15s ease, box-shadow .15s ease;
 }
-.t-play:hover { transform: translateY(-2px); filter: brightness(1.06); }
-.t-play:active { transform: translateY(0); }
+.btn-race:hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(245, 158, 11, 0.52); }
 
-.t-lb {
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  border-radius: 14px;
-  padding: 10px 13px;
+/* Leaderboard Modal */
+.lb-modal {
+  position: fixed; inset: 0; z-index: 20;
+  background: rgba(4, 7, 14, 0.72); backdrop-filter: blur(8px);
+  display: grid; place-items: center; padding: 18px;
 }
-.t-lb-hdr {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  color: rgba(255, 255, 255, 0.55);
-  margin-bottom: 6px;
+.lb-modal[hidden] { display: none; }
+.lb-card {
+  width: 100%; max-width: 400px;
+  background: #101624; border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px; padding: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
 }
-.t-lb-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  padding: 3px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+.lb-hdr {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 13px; font-weight: 900; letter-spacing: 0.1em; color: #fbbf24;
+  margin-bottom: 12px;
 }
-.t-lb-row:last-child { border-bottom: 0; }
-.t-lb-rank { color: #fbbf24; font-weight: 900; width: 24px; }
-.t-lb-name { flex: 1; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.t-lb-score { font-weight: 800; color: #e2e8f0; font-variant-numeric: tabular-nums; }
+.lb-close {
+  border: 0; background: rgba(255, 255, 255, 0.08); color: #fff;
+  width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-weight: 800;
+}
+.lb-list { display: flex; flex-direction: column; gap: 8px; }
+.lb-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 9px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.05);
+  font-size: 13px; font-weight: 700;
+}
+.lb-rank { color: #fbbf24; font-weight: 900; width: 28px; }
+.lb-name { flex: 1; }
+.lb-score { font-variant-numeric: tabular-nums; font-weight: 900; color: #fde68a; }
+.lb-empty { font-size: 13px; color: rgba(255, 255, 255, 0.55); padding: 14px 4px; text-align: center; }
 
-@media (max-width: 780px) {
-  #rrr-title { padding: 14px 12px 24px; gap: 12px; justify-content: flex-start; }
-  .t-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .t-bottom { grid-template-columns: 1fr; }
-  .t-name-input { width: 100%; flex: 1; min-width: 140px; }
-  .t-controls-bar { width: 100%; }
-  .t-play { min-height: 58px; font-size: 20px; }
+/* Mobile Portrait Responsive */
+@media (max-width: 720px) {
+  .view-garage { padding: 14px 14px 18px; gap: 12px; }
+  .g-grid { grid-template-columns: repeat(2, 1fr); gap: 9px; }
+  .v-body { padding: 8px 9px 10px; }
+  .v-name { font-size: 12px; }
+  .v-spd { font-size: 11px; }
+  .g-input { width: 140px; padding: 8px 10px; font-size: 13px; }
+  .g-foot { flex-direction: column; align-items: stretch; }
+  .g-actions { justify-content: space-between; }
+  .btn-race { flex: 1; justify-content: center; padding: 13px 20px; }
+}
+
+.btn-demo {
+  margin-top: 12px; padding: 11px 28px; border-radius: 999px;
+  background: rgba(12, 16, 28, 0.56); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255, 255, 255, 0.28); color: rgba(255, 255, 255, 0.90);
+  font: 700 13px/1 'Inter', system-ui, sans-serif; letter-spacing: 0.16em;
+  text-transform: uppercase; cursor: pointer; transition: all 0.2s ease;
+}
+.btn-demo:hover {
+  background: rgba(255, 255, 255, 0.16); border-color: rgba(250, 204, 21, 0.72);
+  color: #fde68a; transform: translateY(-2px);
 }

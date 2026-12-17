@@ -76,6 +76,43 @@ export class Sound {
     // le verre gardent des aigus même lorsque le reste du monde ralentit.
     this.bed = ctx.createGain();
     this.monde.connect(this.mondeLP); this.mondeLP.connect(this.bed); this.bed.connect(this.master);
+    // V6_JOGJA_AUDIO: Procedural Underpass Ceiling Reverb (ConvolverNode) + Bass Resonance + Doppler Patwal Siren!
+    this.tunnelAmt = 0;
+    try {
+      const sr = ctx.sampleRate, len = Math.floor(sr * 0.85);
+      const ir = ctx.createBuffer(2, len, sr);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        for (let i = 0; i < len; i++) {
+          const env = Math.exp(-i / (sr * 0.22));
+          const slap = (i === Math.floor(sr * 0.032) || i === Math.floor(sr * 0.074)) ? 0.65 : 0;
+          d[i] = ((Math.random() * 2 - 1) * 0.45 + slap) * env;
+        }
+      }
+      this.tunnelConv = ctx.createConvolver(); this.tunnelConv.buffer = ir;
+      this.tunnelEQ = ctx.createBiquadFilter(); this.tunnelEQ.type = 'peaking';
+      this.tunnelEQ.frequency.value = 230; this.tunnelEQ.Q.value = 1.2; this.tunnelEQ.gain.value = 6.5;
+      this.tunnelWet = ctx.createGain(); this.tunnelWet.gain.value = 0;
+      this.mondeLP.connect(this.tunnelConv);
+      this.tunnelConv.connect(this.tunnelEQ);
+      this.tunnelEQ.connect(this.tunnelWet);
+      this.tunnelWet.connect(this.master);
+    } catch (e) { this.tunnelWet = null; }
+    try {
+      this.sirenOsc1 = ctx.createOscillator(); this.sirenOsc2 = ctx.createOscillator();
+      this.sirenOsc1.type = 'sawtooth'; this.sirenOsc2.type = 'triangle';
+      this.sirenBP = ctx.createBiquadFilter(); this.sirenBP.type = 'bandpass';
+      this.sirenBP.frequency.value = 1150; this.sirenBP.Q.value = 2.4;
+      this.sirenPan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      this.sirenG = ctx.createGain(); this.sirenG.gain.value = 0;
+      this.sirenOsc1.connect(this.sirenBP); this.sirenOsc2.connect(this.sirenBP);
+      if (this.sirenPan) { this.sirenBP.connect(this.sirenPan); this.sirenPan.connect(this.sirenG); }
+      else { this.sirenBP.connect(this.sirenG); }
+      this.sirenG.connect(this.monde);
+      this.sirenOsc1.start(); this.sirenOsc2.start();
+    } catch (e) { this.sirenG = null; }
+    this._tNearHorn = 0;
+
     this.hits = ctx.createGain();
     this.hitLP = ctx.createBiquadFilter(); this.hitLP.type = 'lowpass';
     this.hitLP.frequency.value = 18000; this.hitLP.Q.value = 0.6;
@@ -485,5 +522,90 @@ export class Sound {
     if (!this.ctx || this.muted || this.ctx.state === 'closed') return;
     if (this.ctx.state !== 'running') this.ctx.resume()?.catch(() => {});
     if (this.radioOn && this.radioEl?.paused) this.radioEl.play()?.catch(() => {});
+  }
+
+  setUnderpass(amt) {
+    if (!this.ctx || !this.tunnelWet) return;
+    const k = Math.max(0, Math.min(1, amt || 0));
+    this.tunnelAmt = k;
+    glide(this.tunnelWet.gain, k * 0.58, this.ctx.currentTime, 0.14);
+  }
+
+  updateJogja(dt, p, traffic, vehId = 'brio') {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running' || !this.pret) return;
+    const t = ctx.currentTime;
+    if (this.motLP) {
+      const fBias = vehId === 'ninja' ? 1.38 : (vehId === 'fortuner' || vehId === 'alphard') ? 0.72 : 1.0;
+      if (fBias !== 1.0) this.motLP.frequency.setTargetAtTime(Math.min(16000, this.motLP.frequency.value * fBias), t, 0.12);
+    }
+    if (this.sirenG && traffic) {
+      let bestDist = 140, bestC = null;
+      for (let i = 0; i < traffic.length; i++) {
+        const c = traffic[i];
+        if (!c || c.body || c.type !== 'polisi') continue;
+        const dist = Math.hypot(c.s - p.s, c.d - p.d);
+        if (dist < bestDist) { bestDist = dist; bestC = c; }
+      }
+      if (bestC) {
+        const ds = bestC.s - p.s, dd = bestC.d - p.d;
+        const relV = (p.v - (bestC.cur || 20)) * (ds >= 0 ? 1 : -1);
+        const doppler = Math.max(0.82, Math.min(1.22, 1.0 + relV / 260));
+        const cyc = (t * 2.8) % 1.0;
+        const baseF = (cyc < 0.5 ? 690 + cyc * 720 : 1050 - (cyc - 0.5) * 720) * doppler;
+        this.sirenOsc1.frequency.setTargetAtTime(baseF, t, 0.02);
+        this.sirenOsc2.frequency.setTargetAtTime(baseF * 1.498, t, 0.02);
+        glide(this.sirenG.gain, Math.pow(1 - bestDist / 140, 1.8) * 0.14, t, 0.06);
+        if (this.sirenPan) this.sirenPan.pan.setTargetAtTime(Math.max(-0.9, Math.min(0.9, dd / 8.0)), t, 0.05);
+      } else {
+        glide(this.sirenG.gain, 0, t, 0.18);
+      }
+    }
+  }
+
+  nearMiss(kind, pan = 0) {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running' || !this.pret) return;
+    const t = ctx.currentTime;
+    if (t - (this._tNearHorn || 0) < 0.28) return;
+    this._tNearHorn = t;
+    try {
+      const g = ctx.createGain();
+      const pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      if (pn) { pn.pan.value = Math.max(-0.85, Math.min(0.85, pan)); g.connect(pn); pn.connect(this.monde); }
+      else g.connect(this.monde);
+      if (kind === 'ojol' || kind === 'motor') {
+        for (const off of [0, 0.11]) {
+          const o = ctx.createOscillator(); o.type = 'square'; o.frequency.setValueAtTime(kind === 'ojol' ? 680 : 610, t + off);
+          const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 1.6;
+          const eg = ctx.createGain();
+          eg.gain.setValueAtTime(0.0001, t + off);
+          eg.gain.exponentialRampToValueAtTime(0.11, t + off + 0.012);
+          eg.gain.exponentialRampToValueAtTime(0.0001, t + off + 0.085);
+          o.connect(f); f.connect(eg); eg.connect(g);
+          o.start(t + off); o.stop(t + off + 0.095);
+        }
+      } else if (kind === 'bus' || kind === 'pertamina') {
+        for (const hz of [277, 349]) {
+          const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(hz, t);
+          const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1200;
+          const eg = ctx.createGain();
+          eg.gain.setValueAtTime(0.0001, t);
+          eg.gain.exponentialRampToValueAtTime(0.10, t + 0.03);
+          eg.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+          o.connect(f); f.connect(eg); eg.connect(g);
+          o.start(t); o.stop(t + 0.38);
+        }
+      } else {
+        const o = ctx.createOscillator(); o.type = 'sine';
+        o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(880, t + 0.12);
+        const eg = ctx.createGain();
+        eg.gain.setValueAtTime(0.0001, t);
+        eg.gain.exponentialRampToValueAtTime(0.09, t + 0.015);
+        eg.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+        o.connect(eg); eg.connect(g);
+        o.start(t); o.stop(t + 0.18);
+      }
+    } catch (e) {}
   }
 }

@@ -133,6 +133,37 @@ vec3 skyFull(vec3 d){
   float shafts=smoothstep(.50,.82,texture(uRelief,polar*.27+wind*.5).r)*.32*low*smoothstep(.041,.15,d.y);
   `}
   ${extra}
+
+  ${MONDE.ring ? `
+  // V6_MERAPI: Iconic Gunung Merapi volcano + Merbabu shoulder due North (+Z) above Yogyakarta Ring Road!
+  if (d.y > -0.015 && d.y < 0.34 && d.z > 0.15) {
+    float az = atan(d.x, d.z);
+    float mPeak = 0.195 * exp(-pow((az - 0.03) / 0.22, 2.0))
+                + 0.022 * exp(-pow((az - 0.03) / 0.055, 2.0))
+                + 0.125 * exp(-pow((az + 0.32) / 0.30, 2.0))
+                + 0.055 * exp(-pow((az - 0.38) / 0.36, 2.0));
+    float ridge = 0.008 * sin(az * 27.0) + 0.005 * sin(az * 63.0 + 1.4);
+    float mH = mPeak + ridge * smoothstep(0.02, 0.12, mPeak);
+    float mMask = 1.0 - smoothstep(mH - 0.004, mH + 0.004, d.y);
+    if (mMask > 0.001) {
+      float elevFrac = clamp(d.y / max(0.01, mH), 0.0, 1.0);
+      ${MONDE.nuit ? `
+      vec3 mCol = mix(vec3(0.025, 0.038, 0.075), vec3(0.055, 0.075, 0.14), elevFrac);
+      mCol += vec3(0.18, 0.24, 0.38) * smoothstep(0.86, 1.0, elevFrac) * 0.45;
+      ` : `
+      vec3 mCol = mix(vec3(0.36, 0.30, 0.36), vec3(0.14, 0.16, 0.28), elevFrac);
+      float sunRim = smoothstep(0.78, 1.0, elevFrac) * (0.45 + 0.55 * sun);
+      mCol += vec3(0.95, 0.54, 0.26) * sunRim * 0.55;
+      `}
+      float haze = smoothstep(0.0, 0.075, d.y);
+      c = mix(c, mCol, mMask * mix(0.42, 0.92, haze));
+    }
+    float plX = (az - 0.03 - (d.y - 0.195) * 0.45 - 0.015 * sin(uTime * 0.25 + d.y * 18.0)) / (0.045 + max(0.0, d.y - 0.14) * 0.85);
+    float plY = smoothstep(0.185, 0.225, d.y) * (1.0 - smoothstep(0.23, 0.33, d.y));
+    float plume = exp(-plX * plX) * plY * ${MONDE.nuit ? '0.10' : '0.26'};
+    c = mix(c, ${MONDE.nuit ? 'vec3(0.18, 0.22, 0.34)' : 'vec3(0.95, 0.86, 0.78)'}, plume);
+  }
+  ` : ''}
   return c;
 }
 `;

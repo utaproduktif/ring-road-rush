@@ -67,6 +67,13 @@ void main(){
   float track = exp(-pow((abs(lc - 1.82) - 0.82) / 0.32, 2.0));
   alb *= 1.0 + 0.25 * track;
   float gloss=sat(${wetRoad?'.61+.19*track+.24*patches':'.40+.30*track'}-.22*(grain2-.5));
+  // V6_PUDDLES: Distinct wet-vs-dry asphalt roughness patches + colored roadside neon & police strobe bounce!
+  float v6PuddleNoise = vnoise(vec2(d * 0.14, s * 0.042)) * 0.55 + patches * 0.45;
+  float v6Puddle = smoothstep(${wetRoad ? '0.46, 0.70' : '0.62, 0.82'}, v6PuddleNoise) * (1.0 - smoothstep(10.5, 13.8, lane));
+  float v6WetK = ${wetRoad ? '0.92' : '0.32'};
+  alb *= mix(1.0, ${wetRoad ? '0.48' : '0.78'}, v6Puddle * v6WetK);
+  gloss = mix(gloss, ${wetRoad ? '0.97' : '0.86'}, v6Puddle * v6WetK);
+
   float seam = 1.0 - smoothstep(0.010, 0.028 + fwd, abs(vnoise(vec2(d * 0.33 + 3.0, s * 0.11)) - 0.5));
   alb *= 1.0 - 0.45 * seam;
   alb *= 1.0 - 0.20 * exp(-pow((lc - 1.82) / 0.35, 2.0)) * smoothstep(0.3, 0.7, vnoise(vec2(d * 0.2, s * 0.03)));
@@ -438,6 +445,20 @@ ${wetRoad?`
   col = mix(col, env, Fr * ao);
   `}
   ${streetLights}
+  // V6_BOUNCE: Colored neon bounce from Indomaret/Alfamart/SPBU/warung & animated Patwal strobe sweep on puddles!
+  {
+    float edgeW = smoothstep(2.5, 11.5, lane) * (0.35 + 0.65 * v6Puddle);
+    float zoneH = hash11(floor(s / 38.0) + (d > 0.0 ? 13.0 : 41.0));
+    vec3 neonTint = zoneH < 0.33 ? vec3(0.14, 0.48, 1.0)
+                  : zoneH < 0.66 ? vec3(1.0, 0.24, 0.18)
+                  :                vec3(1.0, 0.64, 0.18);
+    float poolMask = 0.5 + 0.5 * sin(s * 0.165 + zoneH * 6.28);
+    col += neonTint * edgeW * poolMask * ${wetRoad ? '0.26' : '0.045'} * (0.4 + 0.6 * gloss);
+    float stWave = smoothstep(0.82, 1.0, sin(s * 0.055 - uTime * 2.2));
+    vec3 stCol = mix(vec3(0.10, 0.35, 1.0), vec3(1.0, 0.12, 0.14), step(0.0, sin(uTime * 16.0)));
+    col += stCol * stWave * (0.25 + 0.75 * v6Puddle) * ${wetRoad ? '0.22' : '0.035'};
+  }
+
   vec3 Hh = normalize(V + uSunDir);
   float nh = max(dot(N, Hh), 0.0);
   // Les grains déjà filtrés du liant portent les reflets rasants.

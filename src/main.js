@@ -1,3 +1,5 @@
+import { ringElev } from './jogja_ring.js';
+const _v6Clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 import { MX } from './mondes.js';
 import { Wake } from './wake.js';
 // Low Sun : boucle de jeu, rendu, commandes.
@@ -614,14 +616,35 @@ const DEMO_OK = !niveau.mode && autoDrive;
 const DEMO_DRIVE = 3.2, DEMO_RUSH = 5.3, DEMO_AFTER = 9;
 const demo = { on: false, t: 0, phase: 'drive', hitT: 0, taken: false, cleared: false };
 const demoBox = document.createElement('div');
-demoBox.id = 'demo'; demoBox.innerHTML = '<b>RING ROAD RUSH</b> ' + (isTouch ? 'Tap untuk Gaspol' : 'Tekan ↑ untuk Gaspol');
+// V6_MAIN_UPGRADE: English Watch Demo banner + interactive Drive Now / Garage bar + Near-Miss HUD
+demoBox.id = 'demo'; demoBox.innerHTML = '<b>RING ROAD RACE · DEMO</b> · ' + (isTouch ? 'Tap anywhere to Drive' : 'Press ↑ to Take Control');
+const v6DemoBar = document.createElement('div'); v6DemoBar.id = 'v6-demo-bar';
+v6DemoBar.innerHTML = '<button type="button" class="v6-drive-btn" id="v6-btn-drive">DRIVE NOW</button><button type="button" id="v6-btn-garage">GARAGE</button>';
+if (Q.get('hud') !== '0' && !CAP) document.body.appendChild(v6DemoBar);
+v6DemoBar.querySelector('#v6-btn-drive')?.addEventListener('click', (e) => { e.stopPropagation(); demoInput(); });
+v6DemoBar.querySelector('#v6-btn-garage')?.addEventListener('click', (e) => { e.stopPropagation(); location.href = location.pathname + '?monde=' + MONDE.id; });
+const v6NmBox = document.createElement('div'); v6NmBox.id = 'v6-nearmiss';
+if (Q.get('hud') !== '0' && !CAP) document.body.appendChild(v6NmBox);
+let v6NmCombo = 0, v6NmTimer = 0, v6NmHideT = 0;
+function v6TriggerNearMiss(kind, pan) {
+  v6NmCombo = (v6NmTimer > 0) ? Math.min(10, v6NmCombo + 1) : 1;
+  v6NmTimer = 4.5; v6NmHideT = 1.65;
+  const base = (kind === 'polisi' || kind === 'alphard') ? 500 : (kind === 'bus' || kind === 'pertamina') ? 350 : (kind === 'ojol' || kind === 'motor') ? 300 : 250;
+  const pts = base * v6NmCombo;
+  const lbl = (kind === 'polisi' || kind === 'alphard') ? 'SALIP PATWAL!' : (kind === 'bus') ? 'BUS SLIPSTREAM!' : (kind === 'ojol') ? 'GOJEK DODGE!' : (kind === 'motor') ? 'MOTO DODGE!' : 'NEAR MISS!';
+  if (score && !score.demo) { score.total = (score.total || 0) + pts; }
+  v6NmBox.innerHTML = '<span class="nm-tag">' + lbl + '<span class="nm-pts">+' + pts + '</span>' + (v6NmCombo > 1 ? '<span class="nm-x">x' + v6NmCombo + '</span>' : '') + '</span>';
+  v6NmBox.classList.add('show');
+  if (sound && sound.nearMiss) sound.nearMiss(kind, pan);
+}
+
 if (Q.get('hud') !== '0' && !CAP) document.body.appendChild(demoBox);
 function demoStart() {
   if (!DEMO_OK || demo.on) return;
   if (crash.playerDyn || crash.fadePhase || crash.bodies.length) crash.clearAll();
   if (!crash.on) crash.setMode(true);
   demo.on = true; demo.t = 0; demo.phase = 'drive'; demo.cleared = false; demo.force = false; bot.t = 1; bot.lane = world.p.d > 3.7 ? 5.45 : 1.95;
-  score.demo = true; demoBox.classList.add('on');
+  score.demo = true; demoBox.classList.add('on'); v6DemoBar.classList.add('on');
 }
 function demoScoreReset() {
   stunt.reset();
@@ -631,7 +654,7 @@ function demoScoreReset() {
 }
 function demoStop() {
   if (!demo.on) return;
-  demo.on = false; demoBox.classList.remove('on');
+  demo.on = false; demoBox.classList.remove('on'); v6DemoBar.classList.remove('on');
   // reprise propre : plus d'épave, voiture sur la route, temps normal, vitesse raisonnable
   if (crash.playerDyn || crash.fadePhase || crash.bodies.length) crash.clearAll();
   crash.tempsNormal();
@@ -809,7 +832,7 @@ function updateCamera(dt) {
   let tanY = Math.tan(32.5 * Math.PI / 180) / Math.max(aspect, 16 / 9) * (aspect >= 16 / 9 ? aspect / (16 / 9) : 1);
   tanY = Math.tan(32.5 * Math.PI / 180) * 9 / 16;
   if (aspect < 16 / 9) tanY = Math.min(Math.tan(37 * Math.PI / 180), Math.tan(32.5 * Math.PI / 180) / aspect);
-  tanY *= num('fov', 1) * (1 + 0.20 * k * k + 0.035 * (cam.kick || 0));
+  tanY *= num('fov', 1) * (1 + 0.28 * k * k + 0.055 * (cam.kick || 0));
   // >>> CRASH
   tanY *= crash.fovK;
   // Récupérer du champ latéral en portrait au changement de plan.
@@ -1273,7 +1296,10 @@ function gatherCars() {
   // <<< CARREFOUR
   drawList.length = 0;
   engList.length = 0;      // ENGINS
-  drawList.push({ s: p.s, d: p.d, heading: a.th + p.yaw + p.slip, yawRel: p.yaw + p.slip, roll: p.roll, pitch: -p.pitch, wheel: p.wheel, brake: p.brake, steer: p.steer, v: p.v, hero: 1, paint: VEH.paint, paint2: VEH.paint2, stripes: VEH.stripes !== undefined ? VEH.stripes : (VEH.isBike ? 0 : 1), th: a.th, shape: SHAPES[0] });
+  const _isMotoP = (typeof VEH !== 'undefined' && VEH && VEH.id === 'ninja') || Q.get('veh') === 'ninja';
+  const _v6Roll = _isMotoP ? _v6Clamp(-p.steer * (0.20 + 0.24 * _v6Clamp(p.v / 45, 0, 1)), -0.40, 0.40) : (p.roll * 1.38 - p.steer * 0.045 * _v6Clamp(p.v / 35, 0, 1));
+  const _v6Pitch = -p.pitch * 1.45 + (input.gas > 0.5 && p.v < 65 ? -0.024 : 0) + (input.brake > 0.3 ? 0.036 : 0);
+  drawList.push({ s: p.s, d: p.d, heading: a.th + p.yaw + p.slip, yawRel: p.yaw + p.slip, roll: _v6Roll, pitch: _v6Pitch, wheel: p.wheel, brake: p.brake, steer: p.steer, v: p.v, hero: 1, paint: VEH.paint, paint2: VEH.paint2, stripes: VEH.stripes !== undefined ? VEH.stripes : (VEH.isBike ? 0 : 1), th: a.th, shape: SHAPES[0] });
   // >>> CRASH
   crash.decorateHero(drawList[0], a);
   // <<< CRASH
@@ -1630,6 +1656,27 @@ function tick(elapsed, uiDt = elapsed) {
   dirty = refresh = 0;
   if (audioElapsed > 0) {
     sound.update(audioElapsed, world.p, input.gas, input.brake);
+    // V6 Audio & Near-Miss Combo Tick
+    if (MONDE.ring && typeof ringElev === 'function') {
+      const _el = ringElev(world.p.s);
+      if (sound.setUnderpass) sound.setUnderpass(_v6Clamp(-_el.y / 4.2, 0, 1));
+    }
+    if (sound.updateJogja) sound.updateJogja(audioElapsed, world.p, world.traffic, Q.get('veh') || 'brio');
+    if (v6NmTimer > 0) v6NmTimer = Math.max(0, v6NmTimer - audioElapsed);
+    if (v6NmHideT > 0) { v6NmHideT -= audioElapsed; if (v6NmHideT <= 0) v6NmBox.classList.remove('show'); }
+    if (!crash.playerDyn && world.p.v > 21 && world.traffic) {
+      for (let _i = 0; _i < world.traffic.length; _i++) {
+        const _c = world.traffic[_i];
+        if (!_c || _c.body) continue;
+        if (_c._nmCool > 0) { _c._nmCool -= audioElapsed; continue; }
+        const _ds = Math.abs(_c.s - world.p.s), _dd = _c.d - world.p.d;
+        if (_ds < 4.6 && Math.abs(_dd) < 3.05 && Math.abs(_dd) > 0.65) {
+          _c._nmCool = 3.5;
+          v6TriggerNearMiss(_c.type || 'car', _v6Clamp(_dd / 4.0, -0.85, 0.85));
+        }
+      }
+    }
+
     audioElapsed = 0;
   }
   showDash(uiDt, crash, stunt, niveau);
@@ -1855,7 +1902,7 @@ window.game.pietons = pietons;
 window.game.casse = casse;
 window.game.trafficReady = trafficMeshes ? trafficMeshes.ready : Promise.resolve();
 window.game.teleport = (s, d = 1.95, v = 26) => { world.p.s = s; world.p.d = d; world.p.v = v; world.build(time); uploadWorld('tout'); casse.y = casse.sol0 = casse.camY = world.sol(s, d); };       // CASSE
-window.game.demo = demo; window.game.newRace = newRace;         // DÉMO
+window.game.demo = demo; window.game.triggerNearMiss = v6TriggerNearMiss; window.game.newRace = newRace;         // DÉMO
 if (CAP) {
   // La lecture dans la galerie utilise la même horloge que l’export, à la taille de sa fenêtre.
   {

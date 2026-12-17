@@ -1722,7 +1722,9 @@ export class World {
       if (!c.convoyRole && !c.niv && !c.cross && c.voieAv === undefined && !(c.dblT > 0) && c.cur > 8 && !feuDevant && this.doublerOK(c)) {
         const autre = c.lane === 0 ? 1 : c.lane === 1 ? 0 : c.lane === -1 ? -2 : c.lane === -2 ? -1 : null;
         const devantJoueur = pt !== null && c.dir > 0 && c.s > p.s - 30 && c.s < pt;      // CÉDER : pas de dépassement dans l'élan du joueur, devant lui
-        const gene = !approche && !devantJoueur && leadAuto > 8.5 && leadAuto < 30 && vAuto > 7 && c.v - vAuto > 2.5;
+        // V6_OJOL_AI: Abang Gojek & commuter bikes weave/filter more actively between Ring Road lanes!
+        const isBikeT = (c.type === 'ojol' || c.type === 'motor');
+        const gene = !approche && !devantJoueur && leadAuto > (isBikeT ? 6.0 : 8.5) && leadAuto < (isBikeT ? 38 : 30) && vAuto > 6 && (c.v - vAuto > (isBikeT ? 1.0 : 2.5) || (isBikeT && ((Math.floor(c.s / 24) + (c.uid || 0)) % 5 === 0)));
         const rabat = c.dbl === 1 && autre === c.dblDe;
         if (autre !== null && (gene || rabat) && this.voieLibre(c, autre, rabat ? 22 : 15)) {
           if (gene) { c.dbl = (c.paint * 7 + c.shape * 3 + Math.floor(c.v * 10)) % 4 ? 1 : 0; c.dblDe = c.lane; this.nDoubles = (this.nDoubles || 0) + 1; } else c.dbl = 0;

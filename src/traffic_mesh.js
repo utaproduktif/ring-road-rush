@@ -1,19 +1,25 @@
-// Ring Road Rush V4.1 — 100% Real Hand-Modeled 3D Indonesian Traffic Manager (Zero Boxy Cars!)
+// Ring Road Race V5.1 — 100% Real 3D Indonesian Traffic Manager (ZERO SDF Slop, ZERO Clay Cars!)
 import { CarMesh } from './carmesh.js';
 
 const MAP = {
   polisi:    'car/trf_polisi.glb?v=5',
   alphard:   'car/alphard.glb',
   fortuner:  'car/fortuner.glb',
-  calya:     'car/trf_avanza.glb',
+  calya:     'car/jazz.glb',
   bus:       'car/trf_bus.glb?v=5',
   mobilbox:  'car/trf_box.glb',
   pertamina: 'car/trf_pertamina.glb',
   tahubulat: 'car/trf_tahubulat.glb',
-  wuling:    'car/trf_wuling.glb',
+  wuling:    'car/trf_wuling.glb?v=5',
   yaris:     'car/yaris.glb',
-  avanza:    'car/trf_avanza.glb',
+  avanza:    'car/jazz.glb',
   civic:     'car/civic.glb',
+  ojol:      'car/trf_ojol.glb?v=5',
+  motor:     'car/trf_motor.glb?v=5',
+  pickup:    'car/trf_tahubulat.glb',
+  fourgon:   'car/trf_box.glb',
+  semi:      'car/trf_box.glb',
+  citerne:   'car/trf_pertamina.glb',
 };
 const REGULAR_KEYS = ['yaris', 'avanza', 'wuling', 'civic', 'fortuner', 'alphard', 'tahubulat'];
 
@@ -32,10 +38,16 @@ export class TrafficMeshes {
     this.gl = gl;
     this.prog = sharedProg;
     this.meshes = {};
+    const byUrl = new Map();
     const ps = [];
     for (const [k, url] of Object.entries(MAP)) {
+      if (byUrl.has(url)) {
+        this.meshes[k] = byUrl.get(url);
+        continue;
+      }
       const m = new CarMesh(gl, 64, sharedProg);
       this.meshes[k] = m;
+      byUrl.set(url, m);
       ps.push(m.load(url).catch(e => console.warn('Traffic GLB load failed:', k, e)));
     }
     this.ready = Promise.all(ps);

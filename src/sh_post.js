@@ -232,6 +232,19 @@ void main(){
   col *= pow(max(.084,l),${F(PM.mid-1)}) * (1. - .04*smoothstep(.54,1.,l));` : ''}
   col = col * ${F(PM.lift)} + ${V(PM.liftC)};
   // <<< ENV-B
+  // V6_SPEEDLINES: Subtle peripheral arcade speed streaks when flying > 130 km/h or Nitro
+  {
+    float spdK = smoothstep(0.012, 0.055, uBlur);
+    if (spdK > 0.001) {
+      vec2 dv = (uv - uVP) * vec2(uAspect, 1.0);
+      float r = length(dv);
+      float ang = atan(dv.y, dv.x);
+      float rayN = sin(ang * 42.0 + floor(uTime * 24.0) * 1.7) * sin(ang * 19.0 - floor(uTime * 18.0) * 2.3);
+      float streak = smoothstep(0.72, 0.98, rayN) * smoothstep(0.42, 0.88, r) * spdK;
+      col += vec3(0.92, 0.96, 1.0) * streak * 0.16;
+      col *= 1.0 - smoothstep(0.55, 1.15, r) * spdK * 0.14;
+    }
+  }
   o = vec4(col, dot(col, vec3(0.299, 0.587, 0.114)));
 }
 `;
