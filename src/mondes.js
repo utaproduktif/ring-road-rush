@@ -2614,7 +2614,8 @@ function buildPembatasJalur(w, S0, nuit) {
   for (const sg of [-1, 1]) {
     const d = sg * 8.55;
     for (let s = S0 + 6; s < S0 + 116; s += 10) {
-      if (jctDist(s) < 24 || nearUnderpassDip(s)) continue;
+      const sMod120 = ((s % 120) + 120) % 120; // V61_BUKAAN: real entry/exit openings into Motorbike Jalur Lambat every 120m!
+      if (jctDist(s) < 28 || nearUnderpassDip(s) || sMod120 < 30) continue;
       w.objet('pembatas_jalur', s, d);
       const isW = (Math.floor(s / 5) % 2) === 0;
       w.addBox(s - 2.5, d, 0.08, 5.0, 0.36, 1.46, 6, isW ? [0.86, 0.85, 0.82] : [0.06, 0.06, 0.07], 0.2);

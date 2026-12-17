@@ -1401,10 +1401,14 @@ export class World {
     p.s += p.v * Math.cos(p.yaw) * dt / Math.max(0.5, 1 - a.k * p.d);
     if (p.s > sLimite && p.s - sLimite < 3.0) { p.s = Math.max(sLimite, p.s - p.v * dt); p.v = Math.min(p.v, vLimite); }
     p.scrape = 0;
-    if (MONDE.ring && jctDist(p.s) > 19.0) {
-      // Physical Ring Road Center Median guardrail (d in [-0.95, +0.95])
-      if (p.d > -0.1 && p.d < 1.04) { p.d = 1.04; p.yaw = Math.max(0, p.yaw); p.scrape = 0.7; }
-      else if (p.d <= -0.1 && p.d > -1.04) { p.d = -1.04; p.yaw = Math.min(0, p.yaw); p.scrape = 0.7; }
+    if (MONDE.ring) {
+      if (jctDist(p.s) > 19.0) {
+        if (p.d > -0.1 && p.d < 1.04) { p.d = 1.04; p.yaw = Math.max(0, p.yaw); p.scrape = 0.7; }
+        else if (p.d <= -0.1 && p.d > -1.04) { p.d = -1.04; p.yaw = Math.min(0, p.yaw); p.scrape = 0.7; }
+      }
+      // Keep outer Jalur Lambat drivable up to d = +-13.25 (and gently guide off outer sidewalk)
+      if (p.d > 13.25) { p.d = 13.25; p.yaw = Math.min(0, p.yaw); p.scrape = 0.5; }
+      else if (p.d < -13.25) { p.d = -13.25; p.yaw = Math.max(0, p.yaw); p.scrape = 0.5; }
     }
     const alat = p.v * yr + p.v * p.v * a.k;
     p.alat += (alat - p.alat) * (1 - Math.exp(-dt * 7));
@@ -1432,6 +1436,15 @@ export class World {
     /* >>> NIVEAUX feux imposés au carrefour du niveau */ if (this.scenario) { const f = this.scenario.feu(j); if (f) return f; } /* <<< NIVEAUX */
     const p = this.p, S = j * JCT, libre = this.crash && this.crash.on;
     if (!libre && p.s > S - Math.max(150, p.v * 7) && p.s < S + 16) return FEU_VERT;
+    // V61_JOGJA_ROAD: Snappy 10.5s Ring Road traffic light cycle (5.5s GREEN, 1.3s AMBER, 3.7s RED!)
+    if (MONDE.ring) {
+      const cyc = 10.5;
+      const x = ((this.tFeu + j * 4.1) % cyc + cyc) % cyc;
+      this._feu.bd = x < 5.5 ? 2 : x < 6.8 ? 1 : 0;
+      this._feu.tr = x >= 7.1 && x < 9.9 ? 2 : (x >= 9.9 && x < 10.3 ? 1 : 0);
+      this._feu.rem = this._feu.bd === 0 ? Math.max(0.1, cyc - x) : (this._feu.bd === 1 ? 6.8 - x : 5.5 - x);
+      return this._feu;
+    }
     const x = ((this.tFeu + j * 7.3) % 26 + 26) % 26;
     this._feu.bd = x < 12 ? 2 : x < 14.2 ? 1 : 0;
     this._feu.tr = x >= 15.4 && x < 22.6 ? 2 : (x >= 22.6 && x < 24.8 ? 1 : 0);
@@ -1538,7 +1551,7 @@ export class World {
   // de l'ancien quartier ne doivent pas servir de repères à la nouvelle file.
   restartTraffic() {
     if (this.scenario) return;
-    this.traffic.length = this.cross.length = 0; this._convoysSpawned = false;
+    this.traffic.length = this.cross.length = 0; this._convoysSpawned = false; this._slowBikesSpawned = false;
     this.tailWait = 4;
     this.feedRoad(this.p.s + 25, this.p.s + 10);
   }
@@ -1559,6 +1572,17 @@ export class World {
     }
     // V4.4 Synchronized Indonesian VIP Convoys: STRICTLY Polisi Patwal (front) + Black Alphard (back) single-file in Lane 0!
     // ZERO Fortuner in convoy; Lane 1 (d = 5.45) stays wide open so players can always overtake cleanly!
+    // V61_JOGJA_ROAD: Populate Jalur Lambat (Slow Lane d = 10.4 & 12.1) with dense Abang Gojek & Commuter Motorbikes!
+    if (MONDE.ring && !this._slowBikesSpawned) {
+      this._slowBikesSpawned = true;
+      for (let sb = p.s + 22; sb < p.s + 540; sb += 24 + rng() * 18) {
+        const isOjol = rng() < 0.62;
+        const subL = rng() < 0.5 ? 2 : 3;
+        const dBike = subL === 2 ? 10.35 : 12.10;
+        const vBike = 11.5 + rng() * 6.5;
+        T.push(this.vehicle(engin(isOjol ? 'ojol' : 'motor', { s: sb, d: dBike, lane: subL, v: vBike, cur: vBike, dir: 1, slowBike: true })));
+      }
+    }
     if (MONDE.ring && !this._convoysSpawned) {
       this._convoysSpawned = true;
       const spawnConvoy = (sLead, vConvoy) => {
@@ -1719,7 +1743,11 @@ export class World {
         }
       }
       c.cede = ceder;
-      if (!c.convoyRole && !c.niv && !c.cross && c.voieAv === undefined && !(c.dblT > 0) && c.cur > 8 && !feuDevant && this.doublerOK(c)) {
+      if (c.slowBike && !c.body) {
+        if (c.s < p.s - 35) { c.s = p.s + 260 + Math.random() * 180; c.d = c.lane === 2 ? 10.35 : 12.10; }
+        else if (c.s > p.s + 520) { c.s = p.s + 60 + Math.random() * 140; }
+      }
+      if (!c.slowBike && !c.convoyRole && !c.niv && !c.cross && c.voieAv === undefined && !(c.dblT > 0) && c.cur > 8 && !feuDevant && this.doublerOK(c)) {
         const autre = c.lane === 0 ? 1 : c.lane === 1 ? 0 : c.lane === -1 ? -2 : c.lane === -2 ? -1 : null;
         const devantJoueur = pt !== null && c.dir > 0 && c.s > p.s - 30 && c.s < pt;      // CÉDER : pas de dépassement dans l'élan du joueur, devant lui
         // V6_OJOL_AI: Abang Gojek & commuter bikes weave/filter more actively between Ring Road lanes!

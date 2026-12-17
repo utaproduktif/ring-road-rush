@@ -19,7 +19,7 @@ import { VEH } from './vehicule.js';
 import { lien } from './crash_phys.js';
 // <<< ENGINS
 
-const SERIEUX = 4.0;                             // vitesse de rapprochement (m/s) à partir de laquelle c'est un vrai choc
+const SERIEUX = 7.5; // V61_PHYSICS: raised frontal threshold so light taps never instant-wreck                             // vitesse de rapprochement (m/s) à partir de laquelle c'est un vrai choc
 const RALENTI = 6.5;                             // à partir de là : ralenti et coupe de caméra
 // >>> FREINS (retour de Lovis, 10 déc. au soir : « au début, bien sûr, elles se rentrent dedans, mais après, elles freinent »)
 // Avant, jusqu'à neuf secondes après le choc, des voitures arrivaient encore à pleine vitesse dans le tas : un conducteur ne voyait une épave
@@ -846,22 +846,66 @@ export class Crash {
         if (u < 0) continue;
         // <<< ENGINS
         if (kinA) {
-          // V4.3: Car hitting a motorbike/ojol wrecks & launches the motorbike — player car keeps driving!
+          // V61_PHYSICS: Realistic Car-vs-Motorbike, Bike-vs-Car, and Side-Graze survival physics!
+          const isSideHit = Math.abs(h.ny) > 0.50;
+          const sev = (A.vs - c.cur * c.dir) * h.nx + A.vd * h.ny;
+          const absSev = Math.abs(sev);
+
+          // Case 1: Player CAR hitting traffic motorbike (ojol / motor) -> bike low-sides or tumbles realistically, car keeps driving!
           if (!VEH.isBike && (c.type === 'motor' || c.type === 'ojol')) {
             const X = this.bodyOf(c);
-            X.vs = Math.max(18, A.vs * 1.48);
-            X.vd = (c.d >= A.d ? 1 : -1) * (8.5 + Math.random() * 3.5);
-            X.vy = 5.4; X.wx = 9.0; X.wz = 11.0; X.sleep = false;
-            w.p.v = Math.max(8, (w.p.v || 0) * 0.93);
-            this._mhId = (this._mhId || 0) + 1;
-            this.lastMotorHit = { id: this._mhId, type: c.type };
-            this.spark(h.px, 0.65, h.py, A.vs * 0.5, 0, 14);
-            if (this.sound && this.sound.choc) this.sound.choc(0.45);
+            const sideDir = (c.d >= A.d ? 1 : -1);
+            if (isSideHit) {
+              // Light side clip: bike wobbles & low-side slides sideways with sparks (NO rocket launch!)
+              X.vs = Math.max(8, (c.cur || 12) * 0.85 + Math.max(0, A.vs - (c.cur || 12)) * 0.35);
+              X.vd = sideDir * (5.2 + Math.random() * 2.2);
+              X.vy = 0.85; X.wx = 2.0; X.wz = sideDir * 7.5; X.sleep = false;
+              w.p.v = Math.max(6, (w.p.v || 0) * 0.97);
+              this._mhId = (this._mhId || 0) + 1;
+              this.lastMotorHit = { id: this._mhId, type: c.type, light: true };
+            } else {
+              // Direct front/rear impact: realistic velocity-scaled tumble & slide
+              const relFwd = Math.max(8, A.vs - (c.cur || 10) * c.dir);
+              X.vs = Math.min(44, (c.cur || 10) * c.dir + relFwd * 0.95);
+              X.vd = sideDir * (4.5 + Math.min(5.0, relFwd * 0.16));
+              X.vy = Math.min(3.4, 1.4 + relFwd * 0.06);
+              X.wx = 5.5; X.wz = sideDir * 8.0; X.sleep = false;
+              w.p.v = Math.max(8, (w.p.v || 0) * 0.92);
+              this._mhId = (this._mhId || 0) + 1;
+              this.lastMotorHit = { id: this._mhId, type: c.type, light: false };
+            }
+            this.spark(h.px, 0.55, h.py, A.vs * 0.45, 0, 12);
+            if (this.sound && this.sound.nearMiss) this.sound.nearMiss(c.type, clamp((c.d - A.d) / 4, -0.8, 0.8));
+            if (this.sound && this.sound.choc) this.sound.choc(isSideHit ? 0.25 : 0.45);
             continue;
           }
-          const sev = (A.vs - c.cur * c.dir) * h.nx + A.vd * h.ny;
-          if (sev < SERIEUX) { this.soft(c, h, sev, null); continue; }
+
+          // Case 2: Light Side Graze (cars OR Kawasaki Ninja H2!) -> sparks + pushback + small scratch, NEVER Game Over!
+          const grazeLim = VEH.isBike ? 13.0 : 14.5;
+          if ((isSideHit && absSev < grazeLim) || (!isSideHit && sev < SERIEUX)) {
+            this.soft(c, h, Math.max(1.2, absSev), null);
+            // Push player smoothly clear of the grazed vehicle so they never snag
+            const pushDir = (A.d >= c.d ? 1 : -1);
+            w.p.d += pushDir * (VEH.isBike ? 0.55 : 0.48);
+            w.p.yaw = clamp(w.p.yaw + pushDir * (VEH.isBike ? 0.10 : 0.06), -0.26, 0.26);
+            w.p.v = Math.max(8, (w.p.v || 0) * (isSideHit ? 0.94 : 0.86));
+            this.spark(h.px, 0.55, h.py, A.vs * 0.55, 0, 10);
+            this._grzId = (this._grzId || 0) + 1;
+            const grzDmg = Math.round(clamp((VEH.isBike ? 6 : 4) + absSev * 0.55, 4, 12));
+            this.lastGraze = { id: this._grzId, dmg: grzDmg, kind: c.type || 'car', isBike: !!VEH.isBike };
+            if (this.sound && this.sound.choc) this.sound.choc(0.22);
+            continue;
+          }
+
+          // Case 3: Genuine hard impact -> record exact severity & hit target for proportional damage & Share Card!
+          this.lastImpactSev = Math.max(SERIEUX, absSev);
+          this.lastHitKind = c.type || 'car';
           this.playerDyn = true; this.tDyn = 0;
+          if (VEH.isBike) {
+            // Realistic motorcycle low-side slide (tilts sideways ~78 deg & slides with sparks instead of bouncing like a sedan!)
+            const sDir = (A.d >= c.d ? 1 : -1);
+            pb.wz = sDir * 6.5; pb.wx = 1.5; pb.vy = Math.min(2.2, Math.max(0.6, absSev * 0.08));
+          }
         }
         if (A !== pb) this.stats.carambolages++;
         { const X = this.bodyOf(c); this.impact(A, u ? (X.remorque || X) : X, h); }      // ENGINS : la remorque si c'est elle
@@ -889,7 +933,8 @@ export class Crash {
             continue;
           }
           const sev = c.libre ? (A.vs - (c.velS || 0)) * h.nx + (A.vd - (c.velD || 0)) * h.ny : A.vs * h.nx + (A.vd - c.cur * c.dir) * h.ny;      // NIVEAUX2 : trajectoire libre
-          if (sev < SERIEUX) { this.soft(null, h, sev, null); continue; }
+          if (sev < SERIEUX || (Math.abs(h.ny) > 0.52 && Math.abs(sev) < 13.5)) { this.soft(null, h, Math.max(1.2, Math.abs(sev)), null); continue; }
+          this.lastImpactSev = Math.max(SERIEUX, Math.abs(sev)); this.lastHitKind = 'traffic';
           this.playerDyn = true; this.tDyn = 0;
         }
         if (A !== pb) this.stats.carambolages++;
@@ -903,7 +948,8 @@ export class Crash {
         if (!obb(A, K, h) || !this.touch(A, K)) continue;
         if (kinA) {
           const sev = A.vs * h.nx + A.vd * h.ny;
-          if (sev < SERIEUX) { this.soft(null, h, sev, null); continue; }
+          if (sev < SERIEUX || (Math.abs(h.ny) > 0.52 && Math.abs(sev) < 13.5)) { this.soft(null, h, Math.max(1.2, Math.abs(sev)), null); continue; }
+          this.lastImpactSev = Math.max(SERIEUX, Math.abs(sev)); this.lastHitKind = 'traffic';
           this.playerDyn = true; this.tDyn = 0;
         }
         this.impact(A, this.bodyOfParked(k), h);

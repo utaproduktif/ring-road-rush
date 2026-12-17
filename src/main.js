@@ -631,7 +631,7 @@ function v6TriggerNearMiss(kind, pan) {
   v6NmTimer = 4.5; v6NmHideT = 1.65;
   const base = (kind === 'polisi' || kind === 'alphard') ? 500 : (kind === 'bus' || kind === 'pertamina') ? 350 : (kind === 'ojol' || kind === 'motor') ? 300 : 250;
   const pts = base * v6NmCombo;
-  const lbl = (kind === 'polisi' || kind === 'alphard') ? 'SALIP PATWAL!' : (kind === 'bus') ? 'BUS SLIPSTREAM!' : (kind === 'ojol') ? 'GOJEK DODGE!' : (kind === 'motor') ? 'MOTO DODGE!' : 'NEAR MISS!';
+  const lbl = (kind === 'polisi' || kind === 'alphard') ? 'PATWAL PASS!' : (kind === 'bus') ? 'BUS SLIPSTREAM!' : (kind === 'ojol') ? 'SCOOTER DODGE!' : (kind === 'motor') ? 'MOTO DODGE!' : 'NEAR MISS!';
   if (score && !score.demo) { score.total = (score.total || 0) + pts; }
   v6NmBox.innerHTML = '<span class="nm-tag">' + lbl + '<span class="nm-pts">+' + pts + '</span>' + (v6NmCombo > 1 ? '<span class="nm-x">x' + v6NmCombo + '</span>' : '') + '</span>';
   v6NmBox.classList.add('show');
@@ -1902,7 +1902,7 @@ window.game.pietons = pietons;
 window.game.casse = casse;
 window.game.trafficReady = trafficMeshes ? trafficMeshes.ready : Promise.resolve();
 window.game.teleport = (s, d = 1.95, v = 26) => { world.p.s = s; world.p.d = d; world.p.v = v; world.build(time); uploadWorld('tout'); casse.y = casse.sol0 = casse.camY = world.sol(s, d); };       // CASSE
-window.game.demo = demo; window.game.triggerNearMiss = v6TriggerNearMiss; window.game.newRace = newRace;         // DÉMO
+window.game.demo = demo; /* V61_HIDE_LEGACY_BADGE */ document.querySelectorAll('button,div').forEach(el => { if (el.children.length === 0 && /CRASH JUNCTIONS/i.test(el.textContent || '')) el.style.display = 'none'; }); window.game.triggerNearMiss = v6TriggerNearMiss; window.game.race = race; window.game.world = world; window.game.getCanvasSnap = () => { try { return canvas.toDataURL('image/jpeg', 0.88); } catch(e) { return null; } }; window.game.newRace = newRace;         // DÉMO
 if (CAP) {
   // La lecture dans la galerie utilise la même horloge que l’export, à la taille de sa fenêtre.
   {

@@ -161,6 +161,16 @@ function showHome() {
 }
 
 root.querySelector('#btn-start').addEventListener('click', showGarage);
+const _qp = new URLSearchParams(location.search);
+const _beat = parseInt(_qp.get('beat') || '0', 10);
+const _by = (_qp.get('by') || '').slice(0, 18);
+if (_beat > 0 && _by) {
+  const pill = document.createElement('div');
+  pill.id = 'v61-home-chal';
+  pill.style.cssText = 'margin-bottom:14px;padding:8px 18px;border-radius:999px;background:rgba(250,204,21,0.18);border:1.5px solid #facc15;color:#fde68a;font:800 13px/1 Inter,sans-serif;letter-spacing:0.08em;';
+  pill.textContent = `🎯 CHALLENGE: BEAT ${_by.toUpperCase()}'S ${_beat.toLocaleString()} PTS`;
+  root.querySelector('#btn-start')?.parentElement?.insertBefore(pill, root.querySelector('#btn-start'));
+}
 root.querySelector('#btn-watch-demo').addEventListener('click', () => {
   const u = new URL(location.href);
   u.searchParams.set('demo', '1');

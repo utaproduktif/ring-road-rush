@@ -94,6 +94,9 @@ export class Race {
       </div>
 
       <div class="rrr-toast" id="rrr-toast"></div>
+      <div class="rrr-signal" id="rrr-signal"></div>
+      <div class="rrr-challenge" id="rrr-challenge" style="display:none"></div>
+      <div class="rrr-lap-banner" id="rrr-lap-banner"></div>
       <div class="rrr-tunnel" id="rrr-tunnel"><b></b><span></span></div>
 
       <div class="rrr-bot-right">
@@ -139,6 +142,14 @@ export class Race {
           </div>
           <div class="go-lb-title">🏆 RING ROAD LEADERBOARD</div>
           <div class="go-lb" id="go-lb"></div>
+          <div class="go-snap-wrap" id="go-snap-wrap" style="display:none">
+            <img id="go-snap-img" alt="Crash Snapshot" />
+            <div class="go-stamp" id="go-stamp">WRECKED</div>
+          </div>
+          <div class="go-share-row">
+            <button type="button" class="go-btn share" id="go-share-card">📸 SHARE STORY CARD</button>
+            <button type="button" class="go-btn chal" id="go-challenge">🔥 CHALLENGE A FRIEND</button>
+          </div>
           <div class="go-btns">
             <button type="button" class="go-btn pri" id="go-retry">PLAY AGAIN</button>
             <button type="button" class="go-btn" id="go-menu">GARAGE &amp; NAME</button>
@@ -171,7 +182,23 @@ export class Race {
       goSpd: d.querySelector('#go-spd'),
       goNm: d.querySelector('#go-nm'),
       goLb: d.querySelector('#go-lb'),
+      signal: d.querySelector('#rrr-signal'),
+      chal: d.querySelector('#rrr-challenge'),
+      lapBanner: d.querySelector('#rrr-lap-banner'),
+      goSnapWrap: d.querySelector('#go-snap-wrap'),
+      goSnapImg: d.querySelector('#go-snap-img'),
+      goStamp: d.querySelector('#go-stamp'),
     };
+    // V61_SHARE_AND_SIGNALS: Incoming Friend Challenge (?beat=14820&by=Hanif)
+    this.beatScore = parseInt(this.Q.get('beat') || '0', 10) || 0;
+    this.beatBy = (this.Q.get('by') || '').slice(0, 18);
+    this.beatDone = false;
+    if (this.beatScore > 0 && this.beatBy && this._el.chal) {
+      this._el.chal.style.display = 'flex';
+      this._el.chal.innerHTML = `<span>🎯 BEAT <b>${this.beatBy.toUpperCase()}</b>'S ${this.beatScore.toLocaleString()} PTS</span>`;
+    }
+    d.querySelector('#go-share-card')?.addEventListener('click', () => this.shareStoryCard());
+    d.querySelector('#go-challenge')?.addEventListener('click', () => this.copyChallenge());
 
     d.querySelector('#rrr-btn-time').addEventListener('click', () => {
       allerMonde(MONDE.nuit ? 'jogja' : 'jogja_malam');
@@ -232,7 +259,7 @@ export class Race {
         this._el.goDist.textContent = (this.distM / 1000).toFixed(2) + ' km';
         this._el.goSpd.textContent = Math.round(this.topSpeed) + ' km/h';
         this._el.goNm.textContent = String(this.nearMisses);
-        this._el.goLb.innerHTML = res.entries.slice(0, 8).map((e, i) => {
+        this._el.goLb.innerHTML = res.entries.slice(0, 4).map((e, i) => {
           const isCur = e.id === res.entry.id;
           return `<div class="go-lb-row${isCur ? ' cur' : ''}">
             <span>#${i + 1}</span>
@@ -241,6 +268,13 @@ export class Race {
             <em>${e.score.toLocaleString()}</em>
           </div>`;
         }).join('');
+        if (this._el.goSnapWrap && this._crashSnap) {
+          this._el.goSnapImg.src = this._crashSnap;
+          const sec = ringSector(this.world.p.s);
+          const causeMap = { polisi: 'BUSTED BY PATWAL', alphard: 'VIP CONVOY CRASH', bus: 'CLIPPED TRANS JOGJA', ojol: 'SCOOTER CHAOS', motor: 'BIKE TANGLE' };
+          this._el.goStamp.textContent = causeMap[this._wreckCause] || (`WRECKED · ${(sec.name || 'RING ROAD').split(' ')[0]}`);
+          this._el.goSnapWrap.style.display = 'block';
+        }
         this._el.go.style.display = 'flex';
       }
     }
@@ -253,31 +287,42 @@ export class Race {
 
     // Detect fatal crash -> 2.4s dramatic slow-motion crash spectacle -> Game Over!
         // V4.3 Motorbike wipeout handler: car takes only -4% bumper scratch and keeps driving!
+    // V6.1 Light Side-Graze Handler: NEVER Game Over! Sparks + small scratch + keep driving!
+    if (this.phase === 'racing' && this.crash && this.crash.lastGraze && this.crash.lastGraze.id !== this._lastGrzId) {
+      this._lastGrzId = this.crash.lastGraze.id;
+      const gd = this.crash.lastGraze.dmg || 6;
+      this.integrity = Math.max(5, this.integrity - gd);
+      this._toast(`⚡ SIDE GRAZE -${gd}% · KEEP GOING!`);
+    }
+    // V6.1 Motorbike Hit Handler: realistic low-side clip (-2%) vs direct hit (-4%)
     if (this.phase === 'racing' && this.crash && this.crash.lastMotorHit && this.crash.lastMotorHit.id !== this._lastMhId) {
       this._lastMhId = this.crash.lastMotorHit.id;
-      this.integrity = Math.max(5, this.integrity - 4);
+      const isLight = !!this.crash.lastMotorHit.light;
+      this.integrity = Math.max(5, this.integrity - (isLight ? 2 : 4));
       this.score += 100;
-      this._toast('🏍️ MOTORBIKE WIPED OUT! (-4% BUMPER)');
+      this._toast(isLight ? '🏍️ SCOOTER CLIPPED! (-2% SCRATCH)' : '🏍️ MOTORBIKE DOWN! (-4% BUMPER)');
     }
-    // V4.1 Non-Total Crash Recovery + Car Integrity (100% -> 0%)
+    // V6.1 Severity-Based Crash Damage (uses real collision closing speed `lastImpactSev`, NEVER raw forward speed!)
     if (this.phase === 'racing' && this.crash) {
       if (this.crash.playerDyn && !this._crashHandled) {
         this._crashHandled = true;
-        const impactKmh = Math.max(kmh, Math.abs(this._lastV || 0) * 3.6);
-        const dmg = impactKmh >= 185 ? 100 : Math.round(Math.min(54, Math.max(28, impactKmh * 0.34)));
+        const sev = this.crash.lastImpactSev || Math.max(8, Math.abs(this._lastV || 0) * 0.45);
+        const dmg = sev >= 32 ? 100 : sev >= 23.5 ? Math.round(55 + (sev - 23.5) * 4.5) : Math.round(Math.min(46, Math.max(20, sev * 1.85)));
         this.integrity = Math.max(0, this.integrity - dmg);
         if (this.integrity <= 0) {
           this.crash.noAutoRespawn = true;
           this.phase = 'wrecked';
           this.wreckTimer = 0;
-          this._toast('💥 TOTALED! VEHICLE WRECKED!');
+          this._crashSnap = window.game?.getCanvasSnap ? window.game.getCanvasSnap() : null;
+          this._wreckCause = this.crash.lastHitKind || 'traffic';
+          this._toast('💥 VEHICLE TOTALED!');
         } else {
           this.crash.noAutoRespawn = false;
-          this._toast(`⚠️ DAMAGED -${dmg}% · INTEGRITY ${this.integrity}%`);
+          this._toast(`⚠️ HARD IMPACT -${dmg}% · INTEGRITY ${this.integrity}%`);
         }
       } else if (!this.crash.playerDyn && this._crashHandled) {
         this._crashHandled = false;
-        this._toast(`✅ RECOVERED · INTEGRITY ${this.integrity}%`);
+        this._toast(`✅ BACK ON TRACK · INTEGRITY ${this.integrity}%`);
       }
     }
     if (this.phase === 'racing' && !(this.crash && this.crash.playerDyn)) {
@@ -298,8 +343,53 @@ export class Race {
       const newLap = Math.floor(Math.max(0, p.s - this.startS) / RING_LEN) + 1;
       if (newLap > this.lap) {
         this.lap = newLap;
-        this.score += 1500;
-        this._toast(`🏁 LAP ${this.lap - 1} COMPLETE! +1,500`);
+        this.score += 2500;
+        this.integrity = Math.min(100, this.integrity + 25);
+        this._toast(`🏁 FULL RING ROAD LAP ${this.lap - 1} COMPLETE! +2,500 PTS · +25% REPAIR`);
+        if (this._el && this._el.lapBanner) {
+          this._el.lapBanner.innerHTML = `<div class="lap-sub">FULL 360° YOGYAKARTA RING ROAD</div><div class="lap-big">🏁 LAP ${this.lap - 1} COMPLETE!</div><div class="lap-bonus">+2,500 PTS · +25% INTEGRITY REPAIR</div>`;
+          this._el.lapBanner.classList.add('on');
+          clearTimeout(this._lapBanT);
+          this._lapBanT = setTimeout(() => this._el?.lapBanner?.classList.remove('on'), 3800);
+        }
+      }
+      // Friend Challenge Check (?beat=...)
+      if (this.beatScore > 0 && !this.beatDone && this.score >= this.beatScore) {
+        this.beatDone = true;
+        this._toast(`🏆 YOU BEAT ${this.beatBy.toUpperCase()}'S RECORD!`);
+        if (this._el && this._el.chal) {
+          this._el.chal.classList.add('beaten');
+          this._el.chal.innerHTML = `<span>🏆 RECORD BEATEN! YOU PASSED ${this.beatBy.toUpperCase()}!</span>`;
+        }
+      }
+      // Fast Intersection Red-Light HUD & Clean Stop-and-Go Bonus!
+      if (this._el && this._el.signal && typeof this.world.feu === 'function') {
+        const JCT_S = 480;
+        const jNext = Math.ceil((p.s + 4) / JCT_S);
+        const distJ = jNext * JCT_S - p.s;
+        if (distJ > 4 && distJ < 95) {
+          const st = this.world.feu(jNext);
+          if (st.bd === 0) {
+            const remS = Math.ceil(st.rem || 2);
+            this._el.signal.className = 'rrr-signal on red';
+            this._el.signal.textContent = `🔴 RED LIGHT AHEAD · ${remS}s`;
+            if (distJ < 36 && kmh < 18) this._stoppedForJ = jNext;
+          } else if (st.bd === 1) {
+            this._el.signal.className = 'rrr-signal on amber';
+            this._el.signal.textContent = '🟡 YELLOW LIGHT · CAUTION';
+          } else {
+            if (this._stoppedForJ === jNext) {
+              this._stoppedForJ = -1;
+              this.score += 500;
+              this.nitro = Math.min(100, this.nitro + 40);
+              this._toast('🟢 CLEAN GREEN LAUNCH! +500 PTS · +40% NITRO');
+            }
+            this._el.signal.className = 'rrr-signal on green';
+            this._el.signal.textContent = '🟢 GREEN LIGHT · GO!';
+          }
+        } else {
+          this._el.signal.className = 'rrr-signal';
+        }
       }
 
       // Speed multiplier & continuous survival scoring (requires moving > 35 km/h)
@@ -443,4 +533,112 @@ export class Race {
     }
   }
 
+
+  _rankTitle() {
+    if (this.score >= 25000) return 'RING ROAD LEGEND';
+    if (this.score >= 14000) return 'PATWAL OUTLAW';
+    if (this.topSpeed >= 220) return 'SPEED DEMON';
+    if (this.nearMisses >= 6) return 'LANE SPLITTER';
+    return MONDE.nuit ? 'JOGJA NIGHT RUNNER' : 'STREET RACER';
+  }
+
+  copyChallenge() {
+    const sc = Math.round(this.score);
+    const nm = encodeURIComponent(this.playerName || 'Racer');
+    const url = `https://utaproduktif.github.io/ring-road-rush/?beat=${sc}&by=${nm}&veh=${VEH.id}`;
+    const txt = `🏎️ RING ROAD RACE · YOGYAKARTA\n🏆 ${sc.toLocaleString()} PTS | ⚡ ${Math.round(this.topSpeed)} KM/H | 🏁 ${Math.max(0, this.lap - 1)} LAPS\n🎖️ Title: ${this._rankTitle()} (${VEH.nom})\nCan you beat my run? 👉 ${url}`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => this._toast('🔥 CHALLENGE LINK COPIED! PASTE TO SHARE')).catch(() => {});
+    }
+    if (navigator.share) {
+      navigator.share({ title: 'Ring Road Race — Yogyakarta', text: txt, url }).catch(() => {});
+    }
+  }
+
+  async shareStoryCard() {
+    // Generate 1080x1920 (9:16) Forza-style Race Report Card PNG for IG Story / WhatsApp / X!
+    const W = 1080, H = 1920;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#090d18'); bg.addColorStop(0.55, '#11182c'); bg.addColorStop(1, '#070a12');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+
+    // Header
+    g.fillStyle = '#facc15'; g.font = '900 34px Inter, system-ui, sans-serif'; g.textAlign = 'center';
+    g.fillText('YOGYAKARTA · 360° CIRCUIT', W / 2, 110);
+    g.fillStyle = '#ffffff'; g.font = 'italic 900 84px Inter, system-ui, sans-serif';
+    g.fillText('RING ROAD RACE', W / 2, 200);
+
+    // Crash Freeze-Frame Snapshot
+    const drawCardRest = () => {
+      const rank = this._rankTitle();
+      g.fillStyle = 'rgba(250,204,21,0.16)'; g.fillRect(140, 920, W - 280, 74);
+      g.strokeStyle = '#facc15'; g.lineWidth = 3; g.strokeRect(140, 920, W - 280, 74);
+      g.fillStyle = '#fde68a'; g.font = '900 38px Inter, system-ui, sans-serif';
+      g.fillText(`🎖️ ${rank}`, W / 2, 970);
+
+      g.fillStyle = '#94a3b8'; g.font = '700 30px Inter, system-ui, sans-serif';
+      g.fillText(`${(this.playerName || 'RACER').toUpperCase()} · ${VEH.nom.toUpperCase()}`, W / 2, 1065);
+      g.fillStyle = '#ffffff'; g.font = '900 128px Inter, system-ui, sans-serif';
+      g.fillText(Math.round(this.score).toLocaleString(), W / 2, 1205);
+      g.fillStyle = '#facc15'; g.font = '800 32px Inter, system-ui, sans-serif';
+      g.fillText('TOTAL SCORE', W / 2, 1255);
+
+      const stats = [
+        ['TOP SPEED', `${Math.round(this.topSpeed)} KM/H`],
+        ['DISTANCE', `${(this.distM / 1000).toFixed(2)} KM`],
+        ['LAPS', `${Math.max(0, this.lap - 1)}`],
+        ['NEAR MISS', `${this.nearMisses}`],
+      ];
+      stats.forEach(([k, v], idx) => {
+        const col = idx % 2, row = Math.floor(idx / 2);
+        const bx = 90 + col * 470, by = 1320 + row * 165;
+        g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(bx, by, 430, 138);
+        g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 2; g.strokeRect(bx, by, 430, 138);
+        g.fillStyle = '#94a3b8'; g.font = '700 26px Inter, system-ui, sans-serif'; g.fillText(k, bx + 215, by + 48);
+        g.fillStyle = '#ffffff'; g.font = '900 48px Inter, system-ui, sans-serif'; g.fillText(v, bx + 215, by + 108);
+      });
+
+      g.fillStyle = '#facc15'; g.font = '800 32px Inter, system-ui, sans-serif';
+      g.fillText('CAN YOU BEAT MY RUN?', W / 2, 1745);
+      g.fillStyle = '#e2e8f0'; g.font = '700 30px Inter, system-ui, sans-serif';
+      g.fillText('utaproduktif.github.io/ring-road-rush', W / 2, 1800);
+
+      cv.toBlob(async (blob) => {
+        if (!blob) return;
+        const file = new File([blob], 'ring-road-race-card.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file], title: 'Ring Road Race — Yogyakarta' }); return; } catch (e) {}
+        }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+        a.download = 'ring-road-race-card.png'; a.click();
+        this._toast('📸 9:16 STORY CARD SAVED!');
+      }, 'image/png');
+    };
+
+    if (this._crashSnap) {
+      const img = new Image();
+      img.onload = () => {
+        g.save();
+        g.beginPath(); g.roundRect(70, 260, W - 140, 610, 28); g.clip();
+        g.drawImage(img, 70, 260, W - 140, 610);
+        g.restore();
+        g.strokeStyle = 'rgba(250,204,21,0.65)'; g.lineWidth = 4;
+        g.beginPath(); g.roundRect(70, 260, W - 140, 610, 28); g.stroke();
+        // Bold tilted stamp
+        g.save(); g.translate(W / 2, 565); g.rotate(-0.08);
+        g.fillStyle = 'rgba(220,38,38,0.88)'; g.fillRect(-360, -48, 720, 96);
+        g.strokeStyle = '#ffffff'; g.lineWidth = 4; g.strokeRect(-360, -48, 720, 96);
+        g.fillStyle = '#ffffff'; g.font = '900 44px Inter, system-ui, sans-serif';
+        g.fillText(this._el?.goStamp?.textContent || 'WRECKED ON RING ROAD', 0, 16);
+        g.restore();
+        drawCardRest();
+      };
+      img.onerror = drawCardRest;
+      img.src = this._crashSnap;
+    } else {
+      drawCardRest();
+    }
+  }
 }
