@@ -19,7 +19,7 @@ import { VEH } from './vehicule.js';
 import { lien } from './crash_phys.js';
 // <<< ENGINS
 
-const SERIEUX = 7.5; // V61_PHYSICS: raised frontal threshold so light taps never instant-wreck                             // vitesse de rapprochement (m/s) à partir de laquelle c'est un vrai choc
+const SERIEUX = 14.0; // V61_PHYSICS: raised frontal threshold so light taps never instant-wreck                             // vitesse de rapprochement (m/s) à partir de laquelle c'est un vrai choc
 const RALENTI = 6.5;                             // à partir de là : ralenti et coupe de caméra
 // >>> FREINS (retour de Lovis, 10 déc. au soir : « au début, bien sûr, elles se rentrent dedans, mais après, elles freinent »)
 // Avant, jusqu'à neuf secondes après le choc, des voitures arrivaient encore à pleine vitesse dans le tas : un conducteur ne voyait une épave
@@ -881,7 +881,7 @@ export class Crash {
           }
 
           // Case 2: Light Side Graze (cars OR Kawasaki Ninja H2!) -> sparks + pushback + small scratch, NEVER Game Over!
-          const grazeLim = VEH.isBike ? 13.0 : 14.5;
+          const grazeLim = VEH.isBike ? 16.0 : 18.5;
           if ((isSideHit && absSev < grazeLim) || (!isSideHit && sev < SERIEUX)) {
             this.soft(c, h, Math.max(1.2, absSev), null);
             // Push player smoothly clear of the grazed vehicle so they never snag
@@ -891,8 +891,8 @@ export class Crash {
             w.p.v = Math.max(8, (w.p.v || 0) * (isSideHit ? 0.94 : 0.86));
             this.spark(h.px, 0.55, h.py, A.vs * 0.55, 0, 10);
             this._grzId = (this._grzId || 0) + 1;
-            const grzDmg = Math.round(clamp((VEH.isBike ? 6 : 4) + absSev * 0.55, 4, 12));
-            this.lastGraze = { id: this._grzId, dmg: grzDmg, kind: c.type || 'car', isBike: !!VEH.isBike };
+            const grzDmg = absSev < 5.0 ? (absSev < 2.5 ? 1 : 2) : absSev < 10.0 ? Math.round(2 + (absSev - 5.0) * 0.6) : Math.round(clamp(5 + (absSev - 10.0) * 0.5, 5, 10));
+            this.lastGraze = { id: this._grzId, dmg: grzDmg, sev: absSev, kind: c.type || 'car', isBike: !!VEH.isBike };
             if (this.sound && this.sound.choc) this.sound.choc(0.22);
             continue;
           }
@@ -1214,7 +1214,7 @@ export class Crash {
     const s = Math.max(0, sev);
     p.v = Math.max(0, p.v - s * 0.5 * Math.abs(h.nx) - 0.6 * this.dtCur * p.v * 0.2);
     p.yaw = clamp(p.yaw - h.ny * Math.min(0.05, 0.012 + s * 0.01), -0.3, 0.3);
-    if (c && c.dir > 0 && Math.abs(h.ny) > 0.7 && s > 0.9 && p.v > 12) {
+    if (c && c.dir > 0 && Math.abs(h.ny) > 0.7 && s > 12.0 && p.v > 32) {
       // accrochage appuyé à grande vitesse : l'autre voiture décroche et part en tête-à-queue
       const X = this.bodyOf(c), off = clamp(h.px - c.s, -2, 2);
       X.vd += h.ny * (1.6 + s * 0.8);

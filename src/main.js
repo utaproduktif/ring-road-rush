@@ -971,8 +971,9 @@ function boitesVoiture(arr, n0, c, b, H) {
   const G = GAB[H.g], e = H.ech, kx = G.K[0] * e, ky = G.K[1] * e, kz = G.K[2] * e, dir = c.dir < 0 ? -1 : 1, ox = world.origin.x, oz = world.origin.z;
   const th = b.th + (c.yaw || 0) + (dir < 0 ? Math.PI : 0), T = H.teinte, R = H.toitC || T;
   const cx = b.x + Math.cos(b.th) * c.d - ox, cz = b.z - Math.sin(b.th) * c.d - oz, fx = Math.sin(th), fz = Math.cos(th);
+  const y0 = world.sol(c.s, c.d);
   const pose = (k, dz, y, sx, sy, sz, style, r, g, bl, a, px, pw) => {
-    k *= 16; arr[k] = cx + fx * dz; arr[k + 1] = y; arr[k + 2] = cz + fz * dz; arr[k + 3] = th;
+    k *= 16; arr[k] = cx + fx * dz; arr[k + 1] = y0 + y; arr[k + 2] = cz + fz * dz; arr[k + 3] = th;
     arr[k + 4] = sx; arr[k + 5] = sy; arr[k + 6] = sz; arr[k + 7] = style;
     arr[k + 8] = r; arr[k + 9] = g; arr[k + 10] = bl; arr[k + 11] = a;
     arr[k + 12] = c.s; arr[k + 13] = c.d; arr[k + 14] = px; arr[k + 15] = pw;
@@ -1334,7 +1335,7 @@ function gatherCars() {
     const cx = Math.cos(b.th), sn = Math.sin(b.th), col = CAR_PAINTS[c.paint];
     const boite = (arr, n, ds, y, sx, sy, sz, style, r, g, bl) => {
       const k = n * 16, s2 = c.s + ds, b2 = ds ? world.road.at(s2, tB) : b;
-      arr[k] = b2.x + Math.cos(b2.th) * c.d - ox; arr[k + 1] = y; arr[k + 2] = b2.z - Math.sin(b2.th) * c.d - oz; arr[k + 3] = b.th + (c.yaw || 0);
+      arr[k] = b2.x + Math.cos(b2.th) * c.d - ox; arr[k + 1] = world.sol(s2, c.d) + y; arr[k + 2] = b2.z - Math.sin(b2.th) * c.d - oz; arr[k + 3] = b.th + (c.yaw || 0);
       arr[k + 4] = sx; arr[k + 5] = sy; arr[k + 6] = sz; arr[k + 7] = style;
       arr[k + 8] = r; arr[k + 9] = g; arr[k + 10] = bl; arr[k + 11] = 0.5;
       arr[k + 12] = s2; arr[k + 13] = c.d; arr[k + 14] = 0; arr[k + 15] = 0;
@@ -1488,7 +1489,7 @@ function render() {
       } else {
         const b = world.road.at(c.s, tA);
         cx = b.x + Math.cos(b.th) * c.d - ox;
-        cy = c.y || world.sol(c.s, c.d);
+        cy = (c.y !== undefined) ? c.y : world.sol(c.s, c.d);
         cz = b.z - Math.sin(b.th) * c.d - oz;
         rotM = carMatrix(c.heading, c.roll || 0, c.pitch || 0, carRot);
       }

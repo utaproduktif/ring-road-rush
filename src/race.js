@@ -292,7 +292,7 @@ export class Race {
       this._lastGrzId = this.crash.lastGraze.id;
       const gd = this.crash.lastGraze.dmg || 6;
       this.integrity = Math.max(5, this.integrity - gd);
-      this._toast(`⚡ SIDE GRAZE -${gd}% · KEEP GOING!`);
+      const gs = this.crash.lastGraze.sev || 0; this._toast(gs < 5.0 ? `🛡️ BUMPER TAP -${gd}%` : gs < 10.0 ? `⚡ LIGHT BUMP -${gd}% · KEEP GOING!` : `⚡ SIDE GRAZE -${gd}% · KEEP GOING!`);
     }
     // V6.1 Motorbike Hit Handler: realistic low-side clip (-2%) vs direct hit (-4%)
     if (this.phase === 'racing' && this.crash && this.crash.lastMotorHit && this.crash.lastMotorHit.id !== this._lastMhId) {
@@ -307,7 +307,7 @@ export class Race {
       if (this.crash.playerDyn && !this._crashHandled) {
         this._crashHandled = true;
         const sev = this.crash.lastImpactSev || Math.max(8, Math.abs(this._lastV || 0) * 0.45);
-        const dmg = sev >= 32 ? 100 : sev >= 23.5 ? Math.round(55 + (sev - 23.5) * 4.5) : Math.round(Math.min(46, Math.max(20, sev * 1.85)));
+        const dmg = sev >= 34 ? 100 : sev >= 22 ? Math.round(36 + (sev - 22) * 3.8) : Math.round(Math.min(32, Math.max(14, sev * 1.45)));
         this.integrity = Math.max(0, this.integrity - dmg);
         if (this.integrity <= 0) {
           this.crash.noAutoRespawn = true;

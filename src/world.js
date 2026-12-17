@@ -13,7 +13,7 @@ import { melange, engin, echelle } from './engins.js';
 // >>> ROUTES tracé propre au niveau (approche), circulation d'ambiance plus vive pendant un niveau
 import { NIVR, courbeNiveau, chahut } from './routes.js';
 // <<< ROUTES
-const LD = (lane) => (lane === 0 ? 1.95 : lane === 1 ? 5.45 : lane === -2 ? -5.45 : -1.95);      // DOUBLER : milieu d'une file (comme laneD de crash.js)
+const LD = (lane) => (lane === 0 ? 1.95 : lane === 1 ? 5.45 : lane === 2 ? 10.35 : lane === 3 ? 12.10 : lane === -2 ? -5.45 : lane === -3 ? -10.35 : lane === -4 ? -12.10 : -1.95);      // DOUBLER : milieu d'une file (comme laneD de crash.js)
 export const CFG = {
   roadHalf: 7.6,
   lane: 3.65,
@@ -1466,7 +1466,7 @@ export class World {
       let n = 0, proche = 1e9;
       for (const c of X) if (c.j === j && c.dir === dir && !c.body) { n++; proche = Math.min(proche, Math.abs(c.d - depart)); }
       /* >>> NIVEAUX2 */ const scx = this.scenario && this.scenario.amb ? this.scenario.amb : null, okX = scx ? scx.cross > 0 && !(scx.sansX && scx.sansX(j, dir)) : false; /* <<< NIVEAUX2 */
-      if ((!this.scenario || okX) && n < (scx ? 12 : 6) && proche > (scx ? 11 : 15) && rng() < dt * (scx ? scx.cross : 0.6)) {      // NIVEAUX : pendant un niveau, seuls les véhicules du scénario ; NIVEAUX2 : sauf ambiance
+      if ((!this.scenario || okX) && n < (scx ? 12 : (MONDE.ring ? 2 : 6)) && proche > (scx ? 11 : (MONDE.ring ? 42 : 15)) && rng() < dt * (scx ? scx.cross : (MONDE.ring ? 0.20 : 0.6))) {      // NIVEAUX : pendant un niveau, seuls les véhicules du scénario ; NIVEAUX2 : sauf ambiance
         const v = this.crash && this.crash.on ? 12.5 + rng() * 6 : 9.5 + rng() * 4;
         X.push(this.vehicle(/* >>> ENGINS */ melange( /* <<< ENGINS */ { j, dir, s: j * JCT - 1.75 * dir, d: depart, v, cur: v, yaw: dir > 0 ? Math.PI / 2 : -Math.PI / 2, paint: Math.floor(rng() * CAR_PAINTS.length), shape: Math.floor(rng() * 4), wheel: 0, cross: 1 })));
         /* >>> NIVEAUX2 */ if (scx && this.scenario.tirer) X[X.length - 1] = this.scenario.tirer(X[X.length - 1], rng); /* <<< NIVEAUX2 */
@@ -1744,8 +1744,13 @@ export class World {
       }
       c.cede = ceder;
       if (c.slowBike && !c.body) {
-        if (c.s < p.s - 35) { c.s = p.s + 260 + Math.random() * 180; c.d = c.lane === 2 ? 10.35 : 12.10; }
-        else if (c.s > p.s + 520) { c.s = p.s + 60 + Math.random() * 140; }
+        c.voieAv = undefined;
+        c.yawV = 0;
+        const targetD = c.lane === 3 ? 12.10 : 10.35;
+        c.d += (targetD - c.d) * Math.min(1, dt * 8.0);
+        c.d = clamp(c.d, 9.85, 12.60);
+        if (c.s < p.s - 35) { c.s = p.s + 240 + Math.random() * 180; c.d = targetD; }
+        else if (c.s > p.s + 520) { c.s = p.s + 55 + Math.random() * 140; c.d = targetD; }
       }
       if (!c.slowBike && !c.convoyRole && !c.niv && !c.cross && c.voieAv === undefined && !(c.dblT > 0) && c.cur > 8 && !feuDevant && this.doublerOK(c)) {
         const autre = c.lane === 0 ? 1 : c.lane === 1 ? 0 : c.lane === -1 ? -2 : c.lane === -2 ? -1 : null;
