@@ -1927,14 +1927,14 @@ const STYLES_ENV_A = `
       if (style == 29) {
         float gi = mod(floor(vPar.y + 0.5), 2.0);
         atlasUV = (vec2(3.0, 3.0) + vec2(gi * 0.5 + uvA.x * 0.49 + 0.005, uvA.y * 0.49 + 0.005)) * 0.25;
-      } else if (style == 30) atlasUV = (vec2(0.0, 3.0) + uvA) * 0.25; // Pakuwon Mall Jogja
-      else if (style == 31) atlasUV = (vec2(1.0, 1.0) + uvA) * 0.25;   // Mie Gacoan
-      else if (style == 32) atlasUV = (vec2(2.0, 1.0) + uvA) * 0.25;   // Warmindo Burjo 24 Jam
-      else if (style == 33) atlasUV = (vec2(3.0, 1.0) + uvA) * 0.25;   // Gudeg Jogja
-      else if (style == 34) atlasUV = (vec2(2.0, 2.0) + uvA) * 0.25;   // Halte Trans Jogja
-      else if (style == 35) atlasUV = (vec2(0.0, 0.0) + uvA) * 0.25;   // Indomaret
-      else if (style == 36) atlasUV = (vec2(2.0, 0.0) + uvA) * 0.25;   // Alfamart
-      else if (style == 37) atlasUV = (vec2(0.0, 1.0) + uvA) * 0.25;   // SPBU Pertamina
+      } else if (style == 30) atlasUV = ((frontal ? vec2(0.0, 3.0) : vec2(2.0, 3.0)) + uvA) * 0.25; // Pakuwon Mall Front vs Tall Side Wall
+      else if (style == 31) atlasUV = ((frontal ? vec2(1.0, 1.0) : vec2(3.0, 1.0)) + uvA) * 0.25;   // Mie Gacoan Front vs Real Side Wall
+      else if (style == 32) atlasUV = ((frontal ? vec2(2.0, 1.0) : vec2(3.0, 1.0)) + uvA) * 0.25;   // Warmindo Front vs Real Side Wall
+      else if (style == 33) atlasUV = ((frontal ? vec2(3.0, 0.0) : vec2(3.0, 1.0)) + uvA) * 0.25;   // Bakpia/Gudeg Front vs Real Side Wall
+      else if (style == 34) atlasUV = (vec2(2.0, 2.0) + uvA) * 0.25;                                // Halte Trans Jogja
+      else if (style == 35) atlasUV = ((frontal ? vec2(0.0, 0.0) : vec2(3.0, 1.0)) + uvA) * 0.25;   // Indomaret Front vs Real Side Wall
+      else if (style == 36) atlasUV = ((frontal ? vec2(2.0, 0.0) : vec2(3.0, 1.0)) + uvA) * 0.25;   // Alfamart Front vs Real Side Wall
+      else if (style == 37) atlasUV = ((frontal ? vec2(0.0, 1.0) : vec2(3.0, 1.0)) + uvA) * 0.25;   // SPBU Bright Store Front vs Real Side Wall
       else if (style == 38) {
         atlasUV = (vec2(3.0, 3.0) + vec2(uvA.x * 0.49 + 0.005, 0.505 + uvA.y * 0.49)) * 0.25;
       } else {
@@ -1945,7 +1945,9 @@ const STYLES_ENV_A = `
       float lumT = dot(rawTex, vec3(0.3, 0.59, 0.11));
       vec3 linT = pow(max(rawTex, vec3(0.001)), vec3(2.15));
       alb = mix(vec3(dot(linT, vec3(0.3,0.59,0.11))), linT, 1.16) * 0.92;
-      neonE = alb * smoothstep(0.35, 0.85, lumT) * ${MONDE.nuit ? '0.52' : '0.03'};
+      if (style >= 30 && style <= 37) alb *= mix(0.74, 1.0, smoothstep(0.0, 1.3, y));
+      float sideDim = (!frontal && style >= 30 && style <= 37 && style != 34) ? 0.12 : 1.0;
+      neonE = alb * smoothstep(0.35, 0.85, lumT) * sideDim * ${MONDE.nuit ? '0.52' : '0.03'};
     }
 `;
 // <<< ENV-A
@@ -2074,17 +2076,19 @@ export function adapteBox(src) {
       glass = 0.0;
       neonE = vec3(0.0);
     } else {
-      float pick = floor(hash21(vec2(seed * 17.3, H * 2.1)) * 6.0);
+      float pick = floor(hash21(vec2(seed * 17.3, H * 2.1)) * 4.0);
       vec2 tile = vec2(0.0, 2.0);
-      if (H >= 13.5) {
-        float tp = mod(pick, 3.0);
-        tile = tp < 0.5 ? vec2(0.0, 3.0) : (tp < 1.5 ? vec2(1.0, 3.0) : vec2(2.0, 3.0)); // Pakuwon Mall, RS JIH, Kampus
-      } else if (H >= 7.2) {
-        tile = pick < 1.0 ? vec2(0.0, 2.0) : (pick < 2.0 ? vec2(1.0, 0.0) : (pick < 3.0 ? vec2(1.0, 1.0) : (pick < 4.0 ? vec2(0.0, 2.0) : (pick < 5.0 ? vec2(2.0, 2.0) : vec2(3.0, 0.0)))));
+      if (!frontal) {
+        // V4.6 Studio Best Practice: Dedicated real Indonesian concrete/AC side walls (NO front doors copied onto sides!)
+        tile = H >= 13.5 ? vec2(2.0, 3.0) : vec2(3.0, 1.0);
+      } else if (H >= 13.5) {
+        // Tall Landmarks: Pakuwon Mall Jogja (0,3) & RS JIH / Kampus (1,3)
+        tile = mod(pick, 2.0) < 0.5 ? vec2(0.0, 3.0) : vec2(1.0, 3.0);
       } else {
-        tile = pick < 1.0 ? vec2(0.0, 0.0) : (pick < 2.0 ? vec2(2.0, 0.0) : (pick < 3.0 ? vec2(3.0, 0.0) : (pick < 4.0 ? vec2(2.0, 1.0) : (pick < 5.0 ? vec2(3.0, 1.0) : vec2(2.0, 3.0)))));
+        // Dedicated Yogyakarta Ring Road Ruko Fronts ONLY (Bank BRI/K-24, AHASS Honda, Bakpia Pathok 25, Warmindo Burjo)
+        tile = pick < 1.0 ? vec2(0.0, 2.0) : (pick < 2.0 ? vec2(1.0, 0.0) : (pick < 3.0 ? vec2(3.0, 0.0) : vec2(2.0, 1.0)));
       }
-      float repX = max(1.0, floor(faceW / 8.5 + 0.5));
+      float repX = max(1.0, floor(faceW / (frontal ? 8.5 : 9.5) + 0.5));
       float fx = fract(u * repX / max(faceW, 0.01));
       if ((frontal && vNL.z > 0.5) || (!frontal && vNL.x > 0.5)) fx = 1.0 - fx;
       vec2 uvA = vec2(clamp(fx, 0.008, 0.992), clamp(1.0 - y / max(H, 0.01), 0.008, 0.992));
@@ -2092,8 +2096,9 @@ export function adapteBox(src) {
       float lumA = dot(rawB, vec3(0.3, 0.59, 0.11));
       vec3 linB = pow(max(rawB, vec3(0.001)), vec3(2.15));
       alb = mix(vec3(dot(linB, vec3(0.3,0.59,0.11))), linB, 1.16) * 0.95;
+      alb *= mix(0.72, 1.0, smoothstep(0.0, 1.3, y)); // V4.6 Grounding Contact AO on trotoar
       glass = 0.0;
-      float glow = smoothstep(0.40, 0.85, lumA);
+      float glow = smoothstep(0.40, 0.85, lumA) * (frontal ? 1.0 : 0.10);
       neonE = alb * glow * ${MONDE.nuit ? '0.52' : '0.03'};
     }
   }

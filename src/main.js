@@ -240,7 +240,7 @@ const jogjaAtlas = (() => {
         resolve(true);
       };
       im.onerror = () => resolve(false);
-      im.src = 'titre/jogja_atlas.jpg?v=9';
+      im.src = 'titre/jogja_atlas.jpg?v=10';
       setTimeout(() => resolve(true), 6000);
     });
   } else {
