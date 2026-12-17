@@ -2,7 +2,7 @@
 import { CarMesh } from './carmesh.js';
 
 const MAP = {
-  polisi:    'car/trf_polisi.glb',
+  polisi:    'car/trf_polisi.glb?v=5',
   alphard:   'car/alphard.glb',
   fortuner:  'car/fortuner.glb',
   calya:     'car/trf_avanza.glb',

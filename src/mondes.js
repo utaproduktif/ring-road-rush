@@ -2789,6 +2789,8 @@ function makeJogja(nuit) {
           w.addBox(S - 10, -44, 22, 30, 36, 22, 3, lin('#4c6c80'), 0.2, 10, 2);
           w.addBox(S - 25, -22.8, 16.5, 28, 2.2, 0.45, 5, [1.0, 0.78, 0.22], 0.2);
           w.addBox(S - 25, -22.8, 22.0, 68, 0.65, 0.45, 5, [0.98, 0.90, 0.68], 0.1);
+          // V5 Big 3D Rooftop PAKUWON MALL JOGJA landmark signboard readable from 200m!
+          w.addBox(S - 25, -23.0, 22.8, 0.55, 5.2, 11.2, 6, [0.95, 0.95, 0.95], 0.2, -40, 4);
           w.objet();
         } else if (sm === 1440) {
           // MAGUWOHARJO STADIUM: 4 tall floodlight towers
@@ -2923,28 +2925,26 @@ function makeJogja(nuit) {
         if (wd < 9) break;
         const sc = s + wd * 0.5;
         if (jctDist(sc) < 24 || (sc > reservedStart && sc < reservedEnd)) { s += wd + 4; continue; }
-        const floors = rng() < 0.24 ? 4 : (rng() < 0.55 ? 2 : 3);
-        const H = floors * 3.4 + 0.8, depth = 11 + rng() * 5, col = pick(rng, RUKO), seed = rng();
-        w.objet('ruko', sc, dF);
-        // Main photoreal building mass
-        w.addBox(sc, dF + sg * depth * 0.5, 0.16, wd, H, depth, rng() < 0.55 ? 0 : 1, col, seed, floors, Math.floor(rng() * 5));
-        // Protruding 3D concrete balcony / canopy overhang slab at 2nd floor (instant 3D shadow depth!)
-        w.addBox(sc, dF - sg * 0.65, 3.55, wd + 0.4, 0.36, 1.55, 6, [0.76, 0.75, 0.72], 0.2);
-        // Vertical architectural concrete pilasters flanking shophouse bays
-        for (const px of [-wd * 0.48, 0.0, wd * 0.48]) {
-          w.addBox(sc + px, dF - sg * 0.22, 0.16, 0.42, H, 0.46, 6, [0.80, 0.79, 0.76], 0.2);
+        const floors = rng() < 0.22 ? 4 : (rng() < 0.52 ? 2 : 3);
+        const H = floors * 3.4 + 0.8 + (rng() - 0.5) * 0.6, depth = 11 + rng() * 5, col = pick(rng, RUKO), seed = rng();
+        const dR = dF + sg * (rng() * 1.8); // V5 subtle setback variety (GAME.md skyline rule)
+        w.objet('ruko', sc, dR);
+        // Main photoreal building mass (unobstructed Nano Banana Ruko signboard!)
+        w.addBox(sc, dR + sg * depth * 0.5, 0.16, wd, H, depth, rng() < 0.55 ? 0 : 1, col, seed, floors, Math.floor(rng() * 5));
+        // Clean slim 3D concrete canopy ledge at ground floor ceiling (never blocks 2nd-floor shop signboard!)
+        w.addBox(sc, dR - sg * 0.45, 3.25, wd + 0.3, 0.22, 1.05, 6, [0.76, 0.75, 0.72], 0.2);
+        // Subtle corner pilasters framing the shophouse without covering center shop signs
+        for (const px of [-wd * 0.49, wd * 0.49]) {
+          w.addBox(sc + px, dR - sg * 0.14, 0.16, 0.34, H, 0.34, 6, [0.80, 0.79, 0.76], 0.2);
         }
-        // Rooftop parapet cornice + sloped terracotta genteng roof + rooftop water tank (toren air!)
-        w.addBox(sc, dF + sg * depth * 0.5, H + 0.05, wd + 0.6, 0.42, depth + 0.6, 6, [0.72, 0.70, 0.66], 0.2);
-        if (floors <= 3) {
-          w.addBox(sc, dF + sg * depth * 0.5, H + 0.35, wd + 1.0, 2.3 + rng() * 1.1, depth + 1.0, 14, pick(rng, ATAP), seed);
+        // Rooftop parapet cornice + varied terracotta genteng roof OR flat roof with Indonesian toren air!
+        w.addBox(sc, dR + sg * depth * 0.5, H + 0.05, wd + 0.5, 0.38, depth + 0.5, 6, [0.72, 0.70, 0.66], 0.2);
+        if (floors <= 3 && rng() < 0.72) {
+          w.addBox(sc, dR + sg * depth * 0.5, H + 0.35, wd + 0.9, 2.1 + rng() * 1.3, depth + 0.9, 14, pick(rng, ATAP), seed);
         } else {
-          // Rooftop orange/blue Indonesian toren air water tank on flat-roof 4-story ruko!
-          w.addBox(sc + wd * 0.22, dF + sg * 3.2, H + 0.45, 1.2, 1.6, 1.2, 6, rng() < 0.65 ? [0.92, 0.44, 0.06] : [0.06, 0.38, 0.78], 0.2);
+          // Rooftop orange/blue Indonesian toren air water tank + AC box on flat-roof ruko!
+          w.addBox(sc + wd * 0.22, dR + sg * 3.0, H + 0.45, 1.25, 1.65, 1.25, 6, rng() < 0.65 ? [0.92, 0.44, 0.06] : [0.06, 0.38, 0.78], 0.2);
         }
-        // Protruding illuminated Indonesian shop signboard box on 2nd-floor fascia
-        const nc = pick(rng, [[1.0, 0.78, 0.14], [0.12, 0.86, 0.46], [0.98, 0.22, 0.18], [0.14, 0.68, 1.0]]);
-        w.addBox(sc, dF - sg * 1.15, 3.92, wd * 0.62, 0.82, 0.28, 5, nuit ? nc : nc.map(c => c * 0.72), 0.25);
         w.objet();
         if (rng() < 0.22 && jctDist(sc + wd * 0.45) > 24 && !nearUnderpassDip(sc + wd * 0.45)) {
           // Sparse compact Indonesian shade tree (pohon angsana) tucked beside sidewalk — NOT tall Miami palms!

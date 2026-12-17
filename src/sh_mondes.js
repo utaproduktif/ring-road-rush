@@ -2099,7 +2099,8 @@ export function adapteBox(src) {
       alb *= mix(0.72, 1.0, smoothstep(0.0, 1.3, y)); // V4.6 Grounding Contact AO on trotoar
       glass = 0.0;
       float glow = smoothstep(0.40, 0.85, lumA) * (frontal ? 1.0 : 0.10);
-      neonE = alb * glow * ${MONDE.nuit ? '0.52' : '0.03'};
+      float alive = ${MONDE.nuit ? '(0.92 + 0.08 * sin(uTime * 2.4 + seed * 19.0))' : '1.0'};
+      neonE = alb * glow * alive * ${MONDE.nuit ? '0.54' : '0.03'};
     }
   }
 `;

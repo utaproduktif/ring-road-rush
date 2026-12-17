@@ -1319,6 +1319,7 @@ export class World {
   // La taille intervient dans la masse et les tests de collision. La calculer à
   // l'apparition, avant même le premier dessin, indépendamment du GPU et du son.
   vehicle(c) {
+    if (!c._uid) c._uid = (this._nextUid = (this._nextUid || 0) + 1);
     if (!c._tir) c._tir = this.styleRand() + 0.001;
     echelle(c, this.styleRand());
     return c;

@@ -1177,7 +1177,7 @@ function enginEntree(c, b, t, proche, boite) {
     if (E.cargo && !X && src.cargo) E.cargo.forEach(([y, z], k) => {
       const q = src.cargo[k]; if (!q || q.parti) return;
       const r = cross ? { s: c.s, d: c.d + z * src.dir } : { s: c.s + z * dir, d: c.d };
-      drawList.push({ s: r.s, d: r.d, y, heading, yawRel: c.yaw || 0, roll: 0, pitch: 0, wheel: 0, brake: 0, steer: 0, v: 0, hero: 0, paint: CAR_PAINTS[q.paint], paint2: CAR_PAINTS[q.paint], stripes: 0, th: b.th, shape: [SHAPES[q.shape][0], SHAPES[q.shape][1], (k + 1) * 0.137] });
+      drawList.push({ uid: (k + 1) * 19 + (q.paint | 0) * 7, s: r.s, d: r.d, y, heading, yawRel: c.yaw || 0, roll: 0, pitch: 0, wheel: 0, brake: 0, steer: 0, v: 0, hero: 0, paint: CAR_PAINTS[q.paint], paint2: CAR_PAINTS[q.paint], stripes: 0, th: b.th, shape: [SHAPES[q.shape][0], SHAPES[q.shape][1], (k + 1) * 0.137] });
     });
   } else {
     // de loin : un bloc de caisse, un bloc de cabine
@@ -1320,7 +1320,7 @@ function gatherCars() {
     // >>> DEMAIN-VOITURES habillage tiré une fois par voiture ; boîtes lointaines à ses proportions et à sa taille
     const H = habiller(c);
     if (i < NSDF) {
-      drawList.push({ s: c.s, d: c.d, y: world.sol(c.s, c.d), heading: b.th + (c.dir < 0 ? Math.PI : 0) + (c.yaw || 0), yawRel: c.yaw || 0, roll: 0, pitch: (MX && MX.roadSlope ? Math.atan(MX.roadSlope(c.s)) * (c.dir || 1) : 0), wheel: c.wheel, brake: !c.body && c.src && c.src.frein > 0.5 ? 1 : 0 /* FREINS */, steer: 0, v: c.v, hero: 0, paint: H.teinte, paint2: H.p2 || H.toitC || H.teinte, stripes: H.bandes, th: b.th, shape: H.shV, ech: H.ech /* TAILLES */, forme: H.forme, look: H.look });
+      drawList.push({ uid: (c.src && c.src._uid) || c._uid || (Math.round((H.shV ? H.shV[2] : 0) * 997) + ((c.paint | 0) * 31) + 1), s: c.s, d: c.d, y: world.sol(c.s, c.d), heading: b.th + (c.dir < 0 ? Math.PI : 0) + (c.yaw || 0), yawRel: c.yaw || 0, roll: 0, pitch: (MX && MX.roadSlope ? Math.atan(MX.roadSlope(c.s)) * (c.dir || 1) : 0), wheel: c.wheel, brake: !c.body && c.src && c.src.frein > 0.5 ? 1 : 0 /* FREINS */, steer: 0, v: c.v, hero: 0, paint: H.teinte, paint2: H.p2 || H.toitC || H.teinte, stripes: H.bandes, th: b.th, shape: H.shV, ech: H.ech /* TAILLES */, forme: H.forme, look: H.look });
       // >>> CRASH
       crash.decorate(drawList[drawList.length - 1], c, b);
       // <<< CRASH
@@ -1420,7 +1420,8 @@ function render() {
     if (c.hero && heroMesh.ready) { heros = c; continue; }
     // <<< MAILLAGE
     if (trafficMeshes) {
-      const rm = trafficMeshes.getRegular(Math.round((c.shape ? c.shape[2] * 100 : ci) + ci));
+      const stableId = c.uid || Math.round((c.shape ? c.shape[2] * 997 : 1));
+      const rm = trafficMeshes.getRegular(stableId);
       if (rm) { regMeshCars.push({ c, m: rm, idx: ci }); continue; }
     }
     if (!c.dynPos) {
@@ -1466,7 +1467,8 @@ function render() {
         rotM = carMatrix(c.heading, c.roll || 0, c.pitch || 0, carRot);
       }
       if (!visible(VIEW, cx, cy, cz, 5.5)) continue;
-      const pCol = INDO_PAINTS[Math.abs(Math.round((c.shape ? c.shape[2] * 37 : item.idx) + item.idx)) % INDO_PAINTS.length];
+      const pSeed = c.uid || Math.round((c.shape ? c.shape[2] * 997 : 1));
+      const pCol = INDO_PAINTS[Math.abs((pSeed * 7 + 3) | 0) % INDO_PAINTS.length];
       mpr.set('uCarPos', cx, cy, cz);
       mpr.set('uCarRot', rotM);
       mpr.set('uCarRoad', c.s, c.d, c.th || 0, (c.wheel || 0) % (Math.PI * 2));
