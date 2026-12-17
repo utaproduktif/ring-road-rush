@@ -864,15 +864,25 @@ export class CrashCam {
   // Position et visée dans le repère de rendu.
   out() {
     const c = this.c, w = c.world, ox = w.origin.x, oz = w.origin.z;
-    const a = c.toWorld(this.ps, this.pd, c._b);
+    // V4.4: Keep crash camera inside underpass concrete walls, cleanly above road/flyover floor, and below tunnel ceiling!
+    const roadYCam = w.sol(this.ps, 0);
+    const camD = roadYCam < -0.25 ? clamp(this.pd, -6.8, 6.8) : this.pd;
+    const a = c.toWorld(this.ps, camD, c._b);
+    const gCam = w.sol(this.ps, camD);
+    const gFoc = w.sol(this.fs, this.fd);
+    const ceilCam = w.plafond ? w.plafond(this.ps, camD) : 1e9;
     const t = this.t + this.ph;
     // tremblé d'épaule : lent, léger, en temps réel
     const hx = Math.sin(t * 4.1) * 0.5 + Math.sin(t * 6.7 + 1.3) * 0.3 + Math.sin(t * 11.3 + 0.4) * 0.2;
     const hy = Math.sin(t * 3.4 + 2.1) * 0.5 + Math.sin(t * 7.9 + 0.2) * 0.3 + Math.sin(t * 12.7 + 3.0) * 0.2;
     const amp = this.tan * 0.022 + this.jolt * (0.6 + 0.4 * Math.sin(t * 47));
-    const px = a.x - ox + hx * 0.012, py = this.py + hy * 0.010, pz = a.z - oz;
+    let py = gCam + Math.max(0.75, this.py) + hy * 0.010;
+    if (ceilCam < 1e8) py = Math.min(py, ceilCam - 0.55);
+    py = Math.max(py, gCam + 0.65);
+    const px = a.x - ox + hx * 0.012, pz = a.z - oz;
     const b = c.toWorld(this.fs, this.fd, c._w);
-    let fx = b.x - ox - px, fy = this.fy - py, fz = b.z - oz - pz;
+    const fyWorld = gFoc + this.fy;
+    let fx = b.x - ox - px, fy = fyWorld - py, fz = b.z - oz - pz;
     let L = Math.hypot(fx, fy, fz) || 1; fx /= L; fy /= L; fz /= L;
     let rx = fz, rz = -fx; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
     const ux = fy * rz, uy = fz * rx - fx * rz, uz = -fy * rx;

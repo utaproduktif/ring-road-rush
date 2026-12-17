@@ -246,7 +246,7 @@ export class Crash {
   kinG(k, type) {
     const E = type && type !== 'auto' ? ENGINS[type] : null;
     if (E) { k.g = E; k.eL = (E.z1 - E.z0) * 0.5; k.eW = E.fw; k.y = E.hc; k.cy = E.boxy; k.eY = E.boxh; k.zm = (E.z0 + E.z1) * 0.5; }
-    else { k.g = undefined; k.eL = FL; k.eW = FW; k.y = HC; k.cy = BOXY; k.eY = BOXH; k.zm = 0; }
+    else { k.g = undefined; k.eL = FL; k.eW = FW; k.y = this.gAt(k.s, k.d) + HC; k.cy = BOXY; k.eY = BOXH; k.zm = 0; }
   }
   // Un véhicule de la circulation touche-t-il A (rev : B, le véhicule en premier) ? Rend -1, 0 (le véhicule) ou 1 (sa remorque).
   // Un semi qui roule encore a deux proxys : le tracteur et la remorque.
@@ -303,7 +303,7 @@ export class Crash {
     this.accVu = this.playerDyn;
     // <<< CARAMBOLAGE
     if (!this.playerDyn) {
-      pb.s = p.s; pb.d = p.d; pb.y = HC; pb.vs = p.v * Math.cos(p.yaw); pb.vd = p.v * Math.sin(p.yaw); pb.vy = 0;
+      pb.s = p.s; pb.d = p.d; pb.y = this.gAt(p.s, p.d) + HC; pb.vs = p.v * Math.cos(p.yaw); pb.vd = p.v * Math.sin(p.yaw); pb.vy = 0;
       pb.sleep = false; pb.wheel = p.wheel; pb.air = false;
       setUpright(pb, p.yaw + p.slip);
       pb.w[1] = p.slipRate;
@@ -775,7 +775,7 @@ export class Crash {
     }
     if (near) this.skidLvl = Math.max(this.skidLvl, Math.min(1, slip / 30));
     // la tôle racle : c'est là, et seulement là, que naissent les étincelles
-    this.gNow = Math.abs(b.d) < 7 ? 0 : this.gAt(b.s, b.d);
+    this.gNow = this.gAt(b.s, b.d);
     if (b.scr > 3 && near) {
       b.eSp += dt * Math.min(130, b.scr * 7);
       const a = this.toWorld(b.scrS, b.scrD, this._b), v = this.velWorld(a.th, b.vs, b.vd, this._v);
@@ -1519,7 +1519,7 @@ export class Crash {
     if (Math.abs(X.s - pb.s) < 60) this.noise('piece', kind === 1 ? 0.3 : 0.22);
   }
   // Hauteur du sol en (s, d) : plat sur la chaussée, terrain ailleurs.
-  gAt(s, d) { return d < 7.45 && d > -7.45 ? 0 : this.world.sol(s, d); }
+  gAt(s, d) { return this.world.sol(s, d); }
   // >>> EFFETS des éclats de toutes tailles : une poussière de verre qui part vite et haut, des morceaux plus gros qui retombent près de la tôle
   glassBurst(x, y, z, vx, vz, n, sp) {
     for (let i = 0; i < n; i++) {
@@ -2621,7 +2621,7 @@ export class Crash {
       const ay = Math.abs(pb.yaw), v0 = Math.hypot(pb.vs, pb.vd);
       const yaw = pb.yaw - Math.sign(pb.yaw) * Math.min(ay, 1.7 * dtReal);
       const v = ay < 1.0 ? Math.min(4, v0 + 6 * dtReal) : v0 * 0.9;
-      pb.y = HC; pb.vy = 0; setUpright(pb, yaw);
+      pb.y = this.gAt(pb.s, pb.d) + HC; pb.vy = 0; setUpright(pb, yaw);
       pb.vs = v * Math.cos(yaw); pb.vd = v * Math.sin(yaw);
       if (this.tDyn > 9) { this.redresse = false; this.fadePhase = 1; }
       return;

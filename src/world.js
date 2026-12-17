@@ -1556,25 +1556,22 @@ export class World {
       const v = dense ? 18 + rng() * 9 : 13 + rng() * 6;
       T.push(this.vehicle(/* >>> ENGINS */ melange( /* <<< ENGINS */ { s: maxOn, d: -1.95, lane: -1, v, cur: v, dir: -1, paint: Math.floor(rng() * CAR_PAINTS.length), shape: Math.floor(rng() * 4), wheel: 0 })));
     }
-    // Synchronized Indonesian VIP Convoys (spawned ONCE outside the loop with clear lane spacing!)
+    // V4.4 Synchronized Indonesian VIP Convoys: STRICTLY Polisi Patwal (front) + Black Alphard (back) single-file in Lane 0!
+    // ZERO Fortuner in convoy; Lane 1 (d = 5.45) stays wide open so players can always overtake cleanly!
     if (MONDE.ring && !this._convoysSpawned) {
       this._convoysSpawned = true;
-      const spawnConvoy = (sLead, vConvoy, withRear) => {
+      const spawnConvoy = (sLead, vConvoy) => {
         for (let i = T.length - 1; i >= 0; i--) {
-          if (T[i].dir > 0 && Math.abs(T[i].s - (sLead - 10)) < 28) T.splice(i, 1);
+          if (T[i].dir > 0 && Math.abs(T[i].s - (sLead - 5)) < 38) T.splice(i, 1);
         }
         const lead = this.vehicle(engin('polisi', { s: sLead, d: 1.95, lane: 0, v: vConvoy, cur: vConvoy, dir: 1, convoyRole: 'lead', wheel: 0 }));
-        const vip  = this.vehicle(engin('alphard', { s: sLead - 10.5, d: 1.95, lane: 0, v: vConvoy, cur: vConvoy, dir: 1, convoyRole: 'vip', convoyLead: lead, escort: true, wheel: 0 }));
+        const vip  = this.vehicle(engin('alphard', { s: sLead - 9.0, d: 1.95, lane: 0, v: vConvoy, cur: vConvoy, dir: 1, convoyRole: 'vip', convoyLead: lead, escort: true, wheel: 0 }));
         vip.c1 = [0.012, 0.013, 0.018];
         T.push(lead, vip);
-        if (withRear) {
-          const rear = this.vehicle(engin('fortuner', { s: sLead - 21.0, d: 1.95, lane: 0, v: vConvoy, cur: vConvoy, dir: 1, convoyRole: 'rear', convoyLead: vip, escort: true, wheel: 0 }));
-          rear.c1 = [0.015, 0.016, 0.020];
-          T.push(rear);
-        }
       };
-      spawnConvoy(p.s + 112, 29, true);
-      spawnConvoy(p.s + 920, 30, false);
+      spawnConvoy(p.s + 105, 27);
+      spawnConvoy(p.s + 850, 28);
+      spawnConvoy(p.s + 1650, 28);
     }
   }
 
@@ -1721,7 +1718,7 @@ export class World {
         }
       }
       c.cede = ceder;
-      if (!c.niv && !c.cross && c.voieAv === undefined && !(c.dblT > 0) && c.cur > 8 && !feuDevant && this.doublerOK(c)) {
+      if (!c.convoyRole && !c.niv && !c.cross && c.voieAv === undefined && !(c.dblT > 0) && c.cur > 8 && !feuDevant && this.doublerOK(c)) {
         const autre = c.lane === 0 ? 1 : c.lane === 1 ? 0 : c.lane === -1 ? -2 : c.lane === -2 ? -1 : null;
         const devantJoueur = pt !== null && c.dir > 0 && c.s > p.s - 30 && c.s < pt;      // CÉDER : pas de dépassement dans l'élan du joueur, devant lui
         const gene = !approche && !devantJoueur && leadAuto > 8.5 && leadAuto < 30 && vAuto > 7 && c.v - vAuto > 2.5;
@@ -1733,13 +1730,28 @@ export class World {
       }
       c.serre = serrer;
       // <<< DOUBLER
+      if (c.convoyRole === 'lead' && !c.body) {
+        c.lane = 0; c.voieAv = undefined;
+        c.d += (1.95 - c.d) * Math.min(1, dt * 6.0);
+      }
       if (c.convoyLead && !c.convoyLead.body && !c.body) {
         const L = c.convoyLead;
-        const desiredS = L.s - 9.6;
+        const desiredS = L.s - 9.0;
         const gapErr = desiredS - c.s;
-        c.cur = clamp(L.cur + gapErr * 1.4, 8, 42);
-        c.d += (L.d - c.d) * Math.min(1, dt * 3.5);
+        c.cur = clamp(L.cur + gapErr * 1.6, 6, 42);
+        c.d = L.d;
         c.lane = L.lane;
+        c.voieAv = undefined;
+      }
+      // V4.4 Anti-roadblock: never let a Lane-1 car pace side-by-side next to a Lane-0 convoy!
+      if (!c.convoyRole && !c.body && c.dir > 0 && c.lane === 1) {
+        for (let ci = 0; ci < T.length; ci++) {
+          const L = T[ci];
+          if (L.convoyRole === 'lead' && !L.body) {
+            const ds = c.s - L.s;
+            if (ds > -18 && ds < 12) c.cur = Math.min(c.cur, Math.max(7, L.cur - 6.5));
+          }
+        }
       }
       c.s += c.cur * c.dir * dt;
       // >>> DOUBLER glissement vers le milieu de sa file (les voitures qui louvoient : c'est leur axe qui glisse)

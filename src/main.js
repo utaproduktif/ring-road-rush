@@ -291,7 +291,7 @@ function uploadGround(){
   for(let r=0;r<historyRows;r++){
     const a=(historyRows-r)/historyRows;
     const s=sStart-(112*a+702*a*a*a);
-    if(MONDE.id==='canyon'){
+    if(MONDE.id==='canyon' || MONDE.ring){
       world.rangee.call(rearView,r,s,origin.x,origin.z);
       continue;
     }
@@ -818,7 +818,7 @@ function updateCamera(dt) {
     tanY *= 1 + .38 * Math.min(1, (.84-aspect)/.38);
   // <<< CRASH
   cam.tanY = tanY; cam.tanX = tanY * aspect;
-  perspective(proj, 2 * Math.atan(tanY), aspect, 0.4, 26000);
+  perspective(proj, 2 * Math.atan(tanY), aspect, 0.22, 26000);
   viewFromBasis(view, r, u, f, pos);
   mul4(vp, proj, view);
 }
@@ -1245,7 +1245,7 @@ function dessinerEngins() {
         const ep = (MX && MX.roadSlope) ? Math.atan(MX.roadSlope(e.s)) * (e.dir || 1) : 0;
         rotM = carMatrix(e.heading, 0, ep, eRot2);
       }
-      if (!visible(VIEW, ex, ey, ez, 8.5)) continue;
+      if (!visible(VIEW, ex, ey, ez, 11.5)) continue;
       const stMode = e.type === 'polisi' ? 1 : (e.type === 'fortuner' ? 2 : (e.type === 'alphard' && e.escort ? 3 : 0));
       mpr.set('uCarPos', ex, ey, ez);
       mpr.set('uCarRot', rotM);
