@@ -331,21 +331,25 @@ void main(){
     vec3 e1 = doux(envAt(R, 0.22 + rough*2.0), 0.17);
     vec3 e2 = uQ > 0.5 ? doux(envAt(R, 2.85), 0.35) : e1;
     float rim = pow(1.0-ndv, 2.0);
-    vec3 baseCoat = e2 * alb * (0.16 + rim * 0.42) * (1.0 - st);
-    float glint = pow(rs, 105.) * (.17 + .64*rim);
-    col = (dif + baseCoat * aoR) * (1.0 - F*0.48)
-      + e1 * (F*1.30+.064*ndv) * aoR + SUN_E * (sunSpec + glint) * vis * (1.0-rough*0.64);
-    // Sous le vernis, l'alu réfléchit la teinte à travers deux épaisseurs
-    // de laque. Garder les bandes crème opaques et les bas de caisse mats.
+    // V7 Satin-Gloss Automotive Paint Calibration (ZERO over-glowing chrome on textured Indonesian GLBs!)
+    float kSpec = mix(1.0, 0.34, hasUV);
+    float kFres = mix(1.30, 0.44, hasUV);
+    float kSunS = mix(1.0, 0.26, hasUV);
+    vec3 baseCoat = e2 * alb * (0.14 + rim * 0.34) * (1.0 - st) * mix(1.0, 0.45, hasUV);
+    float glint = pow(rs, 105.) * (.14 + .52*rim) * kSunS;
+    col = (dif + baseCoat * aoR) * (1.0 - F * mix(0.48, 0.28, hasUV))
+      + e1 * (F * kFres + 0.048 * ndv) * aoR + SUN_E * (sunSpec * kSunS + glint) * vis * (1.0 - rough * 0.64);
     vec3 pigment = alb/max(.09,max(alb.r,max(alb.g,alb.b)));
     float coat = (1.-rough)*(1.-st)*(1.-F)*aoR;
-    col += pigment * (e2*.101 + e1*.052) * coat * (.57 + .54*rim);
-    // L'épaisseur du vernis se lit dans la bande claire qui longe
-    // l'épaule. Les éraflures cassent ce filet sur la carrosserie froissée.
+    col += pigment * (e2*.101 + e1*.052) * coat * (.57 + .54*rim) * kSpec;
     float lip=.811+.044*smoothstep(.68,1.9,abs(vRest.z))-.071*smoothstep(1.92,2.27,abs(vRest.z));
     float rollLine=(1.-smoothstep(.002,.016+aa,abs(lip-vRest.y)))*smoothstep(.78,.902,ax);
-    col+=(e2*.32+vec3(.075,.059,.052))*rollLine*(1.-rough)*aoR;
-    col += streetCoat(R,nW,ndv,vWorld.y)*aoR*(1.-.53*rough);
+    col+=(e2*.32+vec3(.075,.059,.052))*rollLine*(1.-rough)*aoR * mix(1.0, 0.22, hasUV);
+    col += streetCoat(R,nW,ndv,vWorld.y)*aoR*(1.-.53*rough) * mix(1.0, 0.38, hasUV);
+    if (hasUV > 0.5) {
+      // Soft-knee rolloff prevents car paint from ever triggering HDR bloom!
+      col = col / (1.0 + 0.22 * max(col.r, max(col.g, col.b)));
+    }
     // Le galbe des ailes au-dessus des roues prend un petit filet du ciel.
     if (false && ax>.82 && vRest.y<.845) {
       float arch = length(vec2(vRest.z-(vRest.z>0.?1.4:-1.38),vRest.y-.345));

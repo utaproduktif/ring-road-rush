@@ -1246,17 +1246,18 @@ vec3 matiere(float s, float d, float y, vec3 Ng, inout vec3 N, inout float gloss
     gloss = 0.08;
     return matHerbe(p, vec3(0.045, 0.115, 0.025), vec3(0.095, 0.185, 0.038), far);
   }
-  // 3) JALUR LAMBAT (jalur motor aspal sekunder dengan marka tepi putih!)
+  // 3) JALUR LAMBAT RING ROAD JOGJA (authentic secondary motorbike asphalt — ZERO white lane markings!)
   if (a < 13.80) {
     float g = vnoise(p * 6.0);
-    vec3 asp = vec3(0.072, 0.070, 0.068) * (0.86 + 0.28 * g);
-    // Marka putih pemisah lajur jalur lambat & garis tepi
-    float midL = 1.0 - smoothstep(0.04, 0.09, abs(a - 11.6));
-    float dsh = step(0.45, fract(s / 8.0));
-    asp = mix(asp, vec3(0.54, 0.53, 0.50), midL * dsh * 0.72);
-    float edgeL = 1.0 - smoothstep(0.04, 0.09, abs(a - 9.65));
-    asp = mix(asp, vec3(0.56, 0.55, 0.52), edgeL * 0.65);
-    gloss = 0.34;
+    float patchN = vnoise(vec2(d * 0.35, s * 0.09));
+    vec3 asp = vec3(0.078, 0.075, 0.072) * (0.84 + 0.30 * g) * (0.90 + 0.20 * patchN);
+    // Subtle dark motorbike tire wear tracks (a ~ 10.6m & 12.2m) + dusty gutter seam near kanstin
+    float trackM = exp(-pow((a - 10.65) / 0.55, 2.0)) + exp(-pow((a - 12.25) / 0.55, 2.0));
+    asp *= 1.0 - 0.16 * trackM;
+    float dustEdge = smoothstep(10.1, 9.42, a) + smoothstep(13.15, 13.78, a);
+    asp = mix(asp, vec3(0.145, 0.138, 0.126), dustEdge * 0.42);
+    float wetPud = smoothstep(0.52, 0.74, vnoise(vec2(d * 0.18, s * 0.05)));
+    gloss = mix(0.28 + 0.14 * trackM, ${MONDE.nuit ? '0.88' : '0.42'}, wetPud * ${MONDE.nuit ? '0.85' : '0.25'});
     return asp;
   }
   // 4) Trotoar paving Jogja

@@ -2597,8 +2597,11 @@ function buildMedianTengah(w, S0, nuit) {
     }
     // Iconic Yogyakarta DOUBLE-ARM PJU streetlamp on center median every 32m
     if (Math.floor(s / 8) % 4 === 1) {
-      w.addBox(s, 0, 0.34, 0.20, 7.8, 0.20, 6, [0.58, 0.60, 0.64], 0.2);
-      w.addBox(s, 0, 7.95, 0.16, 0.16, 3.8, 6, [0.58, 0.60, 0.64], 0.2);
+      // Iconic Yogyakarta black-and-gold PJU streetlamp pole on center median!
+      w.addBox(s, 0, 0.34, 0.28, 1.15, 0.28, 6, [0.10, 0.11, 0.13], 0.2);
+      w.addBox(s, 0, 1.48, 0.32, 0.18, 0.32, 6, [0.88, 0.68, 0.14], 0.2);
+      w.addBox(s, 0, 1.66, 0.18, 6.5, 0.18, 6, [0.14, 0.16, 0.19], 0.2);
+      w.addBox(s, 0, 7.95, 0.16, 0.16, 3.9, 6, [0.14, 0.16, 0.19], 0.2);
       w.addBox(s, -1.85, 7.82, 0.34, 0.14, 0.65, nuit ? 5 : 6, nuit ? [1.0, 0.84, 0.52] : [0.86, 0.88, 0.90], 0.1);
       w.addBox(s,  1.85, 7.82, 0.34, 0.14, 0.65, nuit ? 5 : 6, nuit ? [1.0, 0.84, 0.52] : [0.86, 0.88, 0.90], 0.1);
     }
@@ -2621,6 +2624,16 @@ function buildPembatasJalur(w, S0, nuit) {
       w.addBox(s - 2.5, d, 0.08, 5.0, 0.36, 1.46, 6, isW ? [0.86, 0.85, 0.82] : [0.06, 0.06, 0.07], 0.2);
       w.addBox(s + 2.5, d, 0.08, 5.0, 0.36, 1.46, 6, isW ? [0.06, 0.06, 0.07] : [0.86, 0.85, 0.82], 0.2);
       w.addBox(s, d, 0.42, 9.8, 0.28, 1.10, 7, [0.07, 0.27, 0.06], 0.3);
+      // V7 RING ROAD JOGJA SIGNATURE: Tall Angsana / Glodokan shade trees planted RIGHT ON the separator island (with whitewashed Indonesian lower trunks!)
+      if (Math.floor(s / 10) % 3 === 1 && sMod120 >= 40 && sMod120 <= 105 && jctDist(s) > 36) {
+        // Whitewashed lower trunk (classic Indonesian roadside tree!) + dark upper bark
+        w.addBox(s, d, 0.52, 0.36, 1.35, 0.36, 6, [0.90, 0.89, 0.86], 0.2);
+        w.addBox(s, d, 1.87, 0.30, 2.85, 0.30, 6, [0.26, 0.19, 0.13], 0.3);
+        // Lush multi-cluster tropical shade canopy overhanging Jalur Cepat & Jalur Lambat
+        w.addBox(s, d, 4.55, 3.6, 2.35, 3.4, 7, [0.06, 0.25, 0.05], 0.4);
+        w.addBox(s + 1.1, d + sg * 0.4, 5.45, 2.6, 1.85, 2.5, 7, [0.08, 0.30, 0.06], 0.4);
+        w.addBox(s - 1.0, d - sg * 0.3, 5.25, 2.4, 1.75, 2.4, 7, [0.05, 0.22, 0.04], 0.4);
+      }
       if (s < S0 + 18 || jctDist(s) < 32) {
         w.addBox(s - 4.8, d, 0.16, 0.52, 0.96, 1.15, 6, [0.96, 0.78, 0.04], 0.2, -38, 0);
         w.addBox(s - 4.4, d, 0.16, 0.14, 2.75, 0.14, 6, [0.76, 0.78, 0.80], 0.2);
@@ -2792,6 +2805,15 @@ function makeJogja(nuit) {
           w.addBox(S - 25, -22.8, 22.0, 68, 0.65, 0.45, 5, [0.98, 0.90, 0.68], 0.1);
           // V5 Big 3D Rooftop PAKUWON MALL JOGJA landmark signboard readable from 200m!
           w.addBox(S - 25, -23.0, 22.8, 0.55, 5.2, 11.2, 6, [0.95, 0.95, 0.95], 0.2, -40, 4);
+          w.objet();
+          // V7 ICONIC RS JIH (Jogja International Hospital) right opposite Pakuwon Mall on Ring Road Utara!
+          w.objet('rs_jih_jogja', S + 18, 36);
+          w.addBox(S + 18, 36, 0.16, 52, 16.5, 22, 1, [0.92, 0.94, 0.96], 0.2, 5, 0);
+          w.addBox(S + 18, 24.4, 3.8, 18, 0.55, 4.8, 6, [0.06, 0.44, 0.54], 0.2); // Emergency porte-cochere
+          w.addBox(S + 18, 24.6, 16.8, 52, 1.35, 0.55, 6, [0.05, 0.48, 0.46], 0.2); // Signature teal hospital crown
+          // Glowing red-white hospital cross emblem + warm top strip
+          w.addBox(S + 18, 24.1, 13.6, 1.1, 3.4, 0.35, 5, [0.95, 0.12, 0.14], 0.1);
+          w.addBox(S + 18, 24.1, 14.7, 3.4, 1.1, 0.35, 5, [0.95, 0.12, 0.14], 0.1);
           w.objet();
         } else if (sm === 1440) {
           // MAGUWOHARJO STADIUM: 4 tall floodlight towers

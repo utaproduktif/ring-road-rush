@@ -101,10 +101,10 @@ export class Race {
 
       <div class="rrr-bot-right">
         <div class="rrr-int-wrap">
-          <div class="rrr-int-hdr"><span>🛡️ INTEGRITY</span><b id="rrr-int-val">100%</b></div>
+          <div class="rrr-int-hdr"><span>BODY</span><b id="rrr-int-val">100%</b></div>
           <div class="rrr-int-bar"><div class="rrr-int-fill" id="rrr-int-fill" style="width:100%"></div></div>
         </div>
-        <div class="rrr-spd"><b id="rrr-kmh">0</b><span>KM/H · MAX ${VEH.maxKmh}</span></div>
+        <div class="rrr-spd"><b id="rrr-kmh">0</b><span>KM/H</span></div>
         <div class="rrr-nitro-wrap">
           <span>NITRO</span>
           <div class="rrr-nitro-bar"><i id="rrr-nitro-fill" style="width:75%"></i></div>

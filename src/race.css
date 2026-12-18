@@ -148,3 +148,59 @@ body.rrr-touch-on .rrr-bot-right { bottom: 136px; }
 .rrr-gameover .go-lb { max-height: 112px; overflow-y: auto; margin-bottom: 8px !important; }
 .rrr-gameover .go-snap-wrap { max-height: 112px !important; margin: 6px 0 8px !important; }
 .rrr-gameover .go-snap-wrap img { height: 112px !important; }
+
+
+/* === V7 ULTRA-CLEAN FORZA-STYLE MINIMAL HUD (ZERO HEAVY DARK BOXES!) === */
+.rrr-score-box {
+  background: transparent !important;
+  border: none !important;
+  backdrop-filter: none !important;
+  padding: 2px 4px !important;
+  min-width: 0 !important;
+  text-shadow: 0 2px 14px rgba(0,0,0,0.88), 0 1px 4px rgba(0,0,0,0.95);
+}
+.rrr-score-hdr { justify-content: flex-start !important; gap: 10px; color: rgba(255,255,255,0.78) !important; }
+.rrr-score-val { font-size: 40px !important; color: #ffffff !important; letter-spacing: -0.02em; }
+.rrr-meta-row { gap: 10px !important; font-size: 11px !important; font-weight: 800; letter-spacing: 0.12em; color: rgba(255,255,255,0.86) !important; text-transform: uppercase; }
+.rrr-racer-tag { display: none !important; }
+
+.rrr-map-wrap {
+  background: transparent !important;
+  border: none !important;
+  backdrop-filter: none !important;
+  padding: 0 !important;
+}
+#rrr-map { width: 96px !important; height: 96px !important; opacity: 0.88; filter: drop-shadow(0 2px 8px rgba(0,0,0,0.7)); }
+.rrr-sector {
+  font-size: 10px !important; letter-spacing: 0.14em !important; color: #fde047 !important;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.92); max-width: 170px !important;
+}
+.rrr-quick-btns button {
+  background: rgba(8,12,20,0.44) !important; border: 1px solid rgba(255,255,255,0.20) !important;
+  backdrop-filter: blur(8px); border-radius: 10px !important; padding: 6px 10px !important;
+}
+
+.rrr-bot-right {
+  background: transparent !important;
+  border: none !important;
+  backdrop-filter: none !important;
+  padding: 0 4px !important;
+  text-shadow: 0 3px 16px rgba(0,0,0,0.92);
+}
+.rrr-spd b { font-size: 56px !important; color: #ffffff !important; letter-spacing: -0.02em; }
+.rrr-spd span { font-size: 11px !important; letter-spacing: 0.14em; color: rgba(255,255,255,0.75) !important; }
+.rrr-int-wrap { margin-bottom: 8px !important; min-width: 152px !important; }
+.rrr-int-hdr { font-size: 9px !important; letter-spacing: 0.16em !important; }
+.rrr-int-bar, .rrr-nitro-bar { height: 4px !important; background: rgba(255,255,255,0.22) !important; }
+.rrr-nitro-wrap { justify-content: flex-end; font-size: 9px !important; letter-spacing: 0.16em; }
+.rrr-nitro-bar { width: 112px !important; }
+
+/* Hide any stray legacy Low Sun / CRASH JUNCTIONS overlays in Ring Road mode */
+#hud, #badge-junctions, .legacy-hud, #pilotage-hud { display: none !important; }
+
+/* V7.1 Hide duplicate legacy Low Sun HUD elements so ONLY the clean Forza HUD shows! */
+#telemetry, #score, #crashbtn, #mondebtn, #radiobtn, #monde, #radio, #sub, #fps, #hint, #top, .nb3, .nb3t {
+  display: none !important;
+}
+
+img[src*="key-junctions"], button:has(img[src*="key-junctions"]), a:has(img[src*="key-junctions"]) { display: none !important; }
