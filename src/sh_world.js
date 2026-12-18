@@ -191,6 +191,12 @@ ${wetRoad?`
     // Solid white inner edge lines flanking the center median (d = +-0.78m)
     float inEdge = lineAA(abs(d) - 0.78, 0.065, fwm) * step(16.0, abs(_cj));
     alb = mix(alb, vec3(0.68, 0.67, 0.64), inEdge * wear * 0.85);
+    // V8 Reflective Cat's-Eye Road Studs (mata kucing) every 12m along median & outer fast-lane edge!
+    float studS = abs(mod(s, 12.0) - 6.0);
+    float studAmber = (1.0 - smoothstep(0.06, 0.14, abs(abs(d) - 0.86))) * (1.0 - smoothstep(0.08, 0.18, studS)) * step(18.0, abs(_cj));
+    float studWhite = (1.0 - smoothstep(0.06, 0.14, abs(abs(d) - 6.95))) * (1.0 - smoothstep(0.08, 0.18, studS)) * step(18.0, abs(_cj));
+    alb = mix(alb, vec3(1.0, 0.72, 0.10) * ${wetRoad ? '3.4' : '1.3'}, studAmber);
+    alb = mix(alb, vec3(0.92, 0.96, 1.0) * ${wetRoad ? '2.8' : '1.2'}, studWhite);
   } else if (R_AXE == 0) yel = max(lineAA(d - 0.17, 0.06, fwm), lineAA(d + 0.17, 0.06, fwm));
   else if (R_AXE == 1) yel = lineAA(d, 0.065, fwm) * dash;
   else if (R_AXE == 2) { yel = max(lineAA(d - 0.32, 0.07, fwm), lineAA(d + 0.32, 0.07, fwm)); vert = 1.0 - smoothstep(0.24 - fwd, 0.24 + fwd, abs(d)); }

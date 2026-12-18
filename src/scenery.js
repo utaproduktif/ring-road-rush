@@ -208,7 +208,7 @@ export class Scenery {
   constructor(gl,touch){
     this.gl=gl; this.touch=touch;
     this.shader=new Program(gl,VS,FS,'reliefs');
-    if(MONDE.id==='canyon')this.lines=new PowerLines(gl,touch);
+    if(MONDE.id==='canyon'||MONDE.ring)this.lines=new PowerLines(gl,touch);
     this.ready=false;this.library=Object.create(null);this.models=[];
     this.list=[];this.pivots=[];this.tmp={};
     if(MONDE.id==='cote'||MONDE.id==='neon')this.vessels=new Float32Array(8);

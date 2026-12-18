@@ -693,6 +693,11 @@ void main(){
       alb *= 0.78 + 0.44 * vnoise(vec2(an * 44.0, hm * 2.4));
       alb = mix(alb, alb * vec3(0.78, 0.88, 0.66), smoothstep(0.82, 1.0, vCut.y) * 0.6);
       alb *= mix(0.72, 1.0, smoothstep(0.0, 0.07, vCut.y)) * mix(1.0, 0.62, smoothstep(0.93, 1.0, vCut.y));
+      // V8 Authentic Indonesian whitewashed lower tree trunk (kapur putih khas Ring Road Jogja!)
+      if (${MONDE.ring ? 'true' : 'false'}) {
+        float ww = smoothstep(0.24, 0.19, vCut.y) * smoothstep(0.0, 0.02, vCut.y);
+        alb = mix(alb, vec3(0.84, 0.83, 0.79) * (0.90 + 0.14 * vnoise(vec2(an * 18.0, hm * 4.0))), ww * 0.88);
+      }
       if (mode < 0.5 || mode > 1.5) N = normalize(N + vec3(0.0, (fr - 0.45) * 0.55 * net, 0.0));      // debout, chaque anneau fait un léger bourrelet
       if (frais > 0.0) alb = mix(alb, vec3(0.66, 0.52, 0.31) * (0.62 + 0.6 * vnoise(vec2(an * 70.0, hm * 6.0))), frais);
     }
@@ -720,7 +725,7 @@ void main(){
     comb = mix(comb, 0.92 - 0.50 * e * e, sat(fwidth(fl) * 1.5));
     float edge = 1.0 - smoothstep(prof - 0.06, prof, au);
     float rachis = 1.0 - smoothstep(0.03, 0.07, au);
-    float a = edge * max(comb, rachis);
+    float a = ${MONDE.ring ? 'smoothstep(prof + 0.04, prof - 0.14, au) * (0.78 + 0.35 * vnoise(vec2(u * 6.0 + fid, v * 8.0)))' : 'edge * max(comb, rachis)'};
     if (a < 0.5) discard;
     if (dot(N, -I) < 0.0) N = -N;
     vec3 alb = mix(vec3(0.045, 0.080, 0.020), vec3(0.105, 0.140, 0.035), v) * (0.80 + 0.40 * hv);

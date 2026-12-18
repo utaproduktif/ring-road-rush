@@ -109,7 +109,7 @@ const score = new Score({ crash, hud: Q.get('hud') !== '0' });
 // <<< POINTS
 // >>> SONS le son connaît la circulation (souffle des voitures croisées) ; l'IA de bord commente, avec sous-titres
 sound.world = world;
-sound.voixOn = Q.get('voix') !== '0';
+sound.voixOn = !MONDE.ring && Q.get('voix') !== '0';
 let remisesVues = 0;
 const subBox = document.getElementById('sub');
 let subTimer = 0;
@@ -783,7 +783,11 @@ function updateCamera(dt) {
   // Léger recul au dérapage, puis plongée amortie au freinage.
   const slip = Math.abs(p.slip);
   const rSlope = (MX && MX.roadSlope) ? Math.atan(MX.roadSlope(p.s)) : 0;
-  const back = num('camb', 6.35) + k * 1.1 + cam.kick * 0.55 + 1.3 * slip - p.brake * 0.16, height = num('camh', 2.32) + 0.28 * slip, pitch = num('camp', 0.136) + 0.22 * p.pitch - 0.52 * rSlope;
+  const cm = window.__camMode || 0;
+  const backBase = cm === 2 ? -1.75 : (cm === 1 ? 4.15 : num('camb', 6.35));
+  const hBase    = cm === 2 ? 1.48  : (cm === 1 ? 1.78 : num('camh', 2.32));
+  const pBase    = cm === 2 ? 0.045 : (cm === 1 ? 0.105 : num('camp', 0.136));
+  const back = backBase + (cm === 2 ? 0 : (k * 1.1 + cam.kick * 0.55 + 1.3 * slip - p.brake * 0.16)), height = hBase + (cm === 2 ? 0 : 0.28 * slip), pitch = pBase + 0.22 * p.pitch - 0.52 * rSlope;
   const fx = Math.sin(cam.heading), fz = Math.cos(cam.heading);
   const bx = a.x + Math.cos(a.th) * cam.d - ox, bz = a.z - Math.sin(a.th) * cam.d - oz;
   let pos = [bx - fx * back, height, bz - fz * back];
@@ -832,7 +836,8 @@ function updateCamera(dt) {
   let tanY = Math.tan(32.5 * Math.PI / 180) / Math.max(aspect, 16 / 9) * (aspect >= 16 / 9 ? aspect / (16 / 9) : 1);
   tanY = Math.tan(32.5 * Math.PI / 180) * 9 / 16;
   if (aspect < 16 / 9) tanY = Math.min(Math.tan(37 * Math.PI / 180), Math.tan(32.5 * Math.PI / 180) / aspect);
-  tanY *= num('fov', 1) * (1 + 0.28 * k * k + 0.055 * (cam.kick || 0));
+  const nitroFov = (typeof race !== 'undefined' && race && race.nitroActive) ? 0.14 : 0;
+  tanY *= num('fov', 1) * (1 + 0.32 * k * k + 0.055 * (cam.kick || 0) + nitroFov);
   // >>> CRASH
   tanY *= crash.fovK;
   // Récupérer du champ latéral en portrait au changement de plan.
@@ -1930,3 +1935,18 @@ if (CAP) {
   window.__ready = true;
 } else requestAnimationFrame(loop);
 
+
+// V8 Camera Toggle (C key: CHASE -> SPORT -> HOOD POV)
+window.__camMode = 0;
+window.cycleCam = () => {
+  window.__camMode = ((window.__camMode || 0) + 1) % 3;
+  const lbl = ['CHASE CAM', 'SPORT CLOSE', 'HOOD POV'][window.__camMode];
+  const t = document.getElementById('rrr-toast');
+  if (t) { t.textContent = '📷 ' + lbl; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 1400); }
+  return lbl;
+};
+addEventListener('keydown', (e) => {
+  if ((e.key === 'c' || e.key === 'C') && !e.repeat && (!document.activeElement || document.activeElement.tagName !== 'INPUT')) {
+    window.cycleCam();
+  }
+});

@@ -89,7 +89,8 @@ export class Race {
         </div>
         <div class="rrr-quick-btns">
           <button type="button" id="rrr-btn-time">${MONDE.nuit ? '☀ DAY' : '🌧 NIGHT'}</button>
-          <button type="button" id="rrr-btn-menu">🏠 MENU</button>
+          <button type="button" id="rrr-btn-cam" onclick="window.cycleCam&&window.cycleCam()">📷 CAM</button>
+          <button type="button" id="rrr-btn-menu">☰ MENU</button>
         </div>
       </div>
 

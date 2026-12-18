@@ -1324,6 +1324,31 @@ function merapiPlus(nuit) {
       `}
       m = 1.0;
     }
+    // V8 360-degree Yogyakarta Kampung & Sleman City Skyline Ring (eliminates empty horizon!)
+    {
+      float cx = az * 54.0, cid = floor(cx), cf = fract(cx);
+      float cg = hash11(floor(cx / 3.0) * 1.9 + 7.0);
+      float hCity = 0.009 + 0.016 * pow(hash11(cid * 1.73 + 2.0), 2.0) + 0.022 * pow(cg, 5.0);
+      if (d.y > -0.008 && d.y < hCity) {
+        ${nuit ? `
+        vec3 cityCol = vec3(0.012, 0.015, 0.026);
+        vec2 wc = vec2(floor(cx * 5.0), floor(d.y * 420.0));
+        float lit = step(0.58, hash21(wc + cid * 2.3));
+        float win = step(0.28, fract(cx * 5.0)) * step(0.32, fract(d.y * 420.0));
+        vec3 wCol = mix(vec3(1.0, 0.72, 0.34), vec3(0.65, 0.82, 1.0), step(0.76, hash21(wc + 9.0)));
+        cityCol += wCol * lit * win * 0.24;
+        cityCol += vec3(0.14, 0.075, 0.025) * exp(-max(d.y, 0.0) * 95.0);
+        c = cityCol;
+        ` : `
+        float roofBand = smoothstep(hCity - 0.005, hCity - 0.001, d.y);
+        vec3 wallC = mix(vec3(0.56, 0.49, 0.42), vec3(0.46, 0.45, 0.44), hash11(cid * 3.1));
+        vec3 roofC = vec3(0.52, 0.27, 0.16);
+        vec3 cityCol = mix(wallC, roofC, roofBand * step(0.35, hash11(cid + 4.0)));
+        c = mix(cityCol * (SUN_E * 0.36 + vec3(0.34, 0.31, 0.29)), vec3(0.76, 0.58, 0.43), 0.58);
+        `}
+        m = 1.0;
+      }
+    }
     // Kepulan asap putih tipis lembut dari puncak Gunung Merapi terbawa angin ke Timur
     if (d.y > 0.135 && d.y < 0.22 && az > -0.04 && az < 0.24) {
       float tA = max(az, 0.0);

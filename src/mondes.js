@@ -2624,15 +2624,13 @@ function buildPembatasJalur(w, S0, nuit) {
       w.addBox(s - 2.5, d, 0.08, 5.0, 0.36, 1.46, 6, isW ? [0.86, 0.85, 0.82] : [0.06, 0.06, 0.07], 0.2);
       w.addBox(s + 2.5, d, 0.08, 5.0, 0.36, 1.46, 6, isW ? [0.06, 0.06, 0.07] : [0.86, 0.85, 0.82], 0.2);
       w.addBox(s, d, 0.42, 9.8, 0.28, 1.10, 7, [0.07, 0.27, 0.06], 0.3);
-      // V7 RING ROAD JOGJA SIGNATURE: Tall Angsana / Glodokan shade trees planted RIGHT ON the separator island (with whitewashed Indonesian lower trunks!)
+      // V8 REAL SCULPTED 3D INDONESIAN ANGSANA SHADE TREES (whitewashed lower trunks + organic domed canopy via w.addPalm!)
       if (Math.floor(s / 10) % 3 === 1 && sMod120 >= 40 && sMod120 <= 105 && jctDist(s) > 36) {
-        // Whitewashed lower trunk (classic Indonesian roadside tree!) + dark upper bark
-        w.addBox(s, d, 0.52, 0.36, 1.35, 0.36, 6, [0.90, 0.89, 0.86], 0.2);
-        w.addBox(s, d, 1.87, 0.30, 2.85, 0.30, 6, [0.26, 0.19, 0.13], 0.3);
-        // Lush multi-cluster tropical shade canopy overhanging Jalur Cepat & Jalur Lambat
-        w.addBox(s, d, 4.55, 3.6, 2.35, 3.4, 7, [0.06, 0.25, 0.05], 0.4);
-        w.addBox(s + 1.1, d + sg * 0.4, 5.45, 2.6, 1.85, 2.5, 7, [0.08, 0.30, 0.06], 0.4);
-        w.addBox(s - 1.0, d - sg * 0.3, 5.25, 2.4, 1.75, 2.4, 7, [0.05, 0.22, 0.04], 0.4);
+        const hT = 6.2 + hashN(s * 0.37 + sg) * 1.8;
+        const rotT = hashN(s * 0.71 + sg * 3) * 6.283;
+        const leanA = (hashN(s * 0.19) - 0.5) * 0.45;
+        const leanB = (hashN(s * 0.23) - 0.5) * 0.45;
+        w.addPalm(s, d, 0.42, hT, rotT, leanA, leanB, 0.96);
       }
       if (s < S0 + 18 || jctDist(s) < 32) {
         w.addBox(s - 4.8, d, 0.16, 0.52, 0.96, 1.15, 6, [0.96, 0.78, 0.04], 0.2, -38, 0);
@@ -2676,10 +2674,8 @@ function buildLampuMerahCantilever(w, S, nuit) {
     for (const laneOff of [1.8, 4.9]) {
       const dl = dPole - side * laneOff;
       w.addBox(s, dl, 5.10, 0.36, 1.15, 0.42, 6, [0.04, 0.04, 0.05], 0.2);
-      // Red / Amber / Green glowing lenses (pulsing traffic signal feel!)
-      w.addBox(s - side * 0.19, dl, 5.44, 0.06, 0.24, 0.24, 25, [1.0, 0.10, 0.06], 0.1, 0.12, 0.48);
-      w.addBox(s - side * 0.19, dl, 5.10, 0.06, 0.24, 0.24, 25, [1.0, 0.68, 0.04], 0.5, 0.12, 0.16);
-      w.addBox(s - side * 0.19, dl, 4.76, 0.06, 0.24, 0.24, 25, [0.08, 0.96, 0.36], 0.8, 0.12, 0.48);
+      // V8 SYNCED 3D TRAFFIC SIGNAL LENS (reads live uFeux signal state in BOX_FS!)
+      w.addBox(s - side * 0.19, dl, 5.05, 0.08, 0.42, 0.32, 5, [0.10, 1.0, 0.45], 0.1, 1.0, 0);
     }
     w.objet();
   }
@@ -2749,9 +2745,11 @@ function makeJogja(nuit) {
       }
       return 0;
     },
+    hasPole(s) {
+      return jctDist(s) >= 22 && !nearUnderpassDip(s);
+    },
     arbreIci(w, row, s) {
-      // V4.3: NO Miami beach palm trees on Ring Road Yogyakarta! Keep skyline open for Merapi, Baliho & 3D buildings!
-      return false;
+      return false; // V8 places sculpted Angsana shade trees directly on separator island in buildPembatasJalur!
     },
     genLeft(w, b) {
       const S0 = b * 120;
@@ -2759,6 +2757,49 @@ function makeJogja(nuit) {
       buildUnderpassBlock(w, S0, nuit);
       buildMedianTengah(w, S0, nuit);
       buildPembatasJalur(w, S0, nuit);
+      // V8 REAL INDONESIAN PLN CONCRETE UTILITY POLES + SAGGING OVERHEAD POWER LINES (every 55m on right sidewalk!)
+      for (let s = Math.ceil(S0 / 55) * 55; s < S0 + 120; s += 55) {
+        if (jctDist(s) < 22 || nearUnderpassDip(s)) continue;
+        w.objet('tiang_pln', s, 15.6);
+        w.addBox(s, 15.6, 0.16, 0.26, 8.6, 0.26, 6, [0.64, 0.64, 0.62], 0.25);
+        // Exact PowerLines crossarm signature (size 0.2 x 0.2 x 3.2, style 6, par.y=14 -> GPU sagging cables!)
+        w.addBox(s, 15.6, 8.6, 0.2, 0.2, 3.2, 6, [0.54, 0.56, 0.60], 0.2, 14, 0);
+        w.objet();
+      }
+      // V8 Second-row Yogyakarta Kampung Houses & Sleman Mid-Rise Skyline + Parked Sidewalk Motorbikes!
+      for (const sg of [-1, 1]) {
+        const sm0 = ringMod(S0 + 60);
+        if (sm0 > 3050 && sm0 < 4150) continue; // Keep Sawah Bantul open!
+        for (let k = 0; k < 3; k++) {
+          const sb = S0 + 22 + k * 38;
+          if (jctDist(sb) < 26) continue;
+          const db = sg * (42 + (k % 2) * 14);
+          const isTower = (Math.floor(S0 / 120) + k) % 4 === 0;
+          w.objet('kampung_bg', sb, db);
+          if (isTower) {
+            const hT = 16 + (k % 3) * 6;
+            w.addBox(sb, db, 0.16, 18, hT, 14, 2, nuit ? [0.22, 0.26, 0.34] : [0.76, 0.78, 0.80], 0.2, 5, 0);
+            if (nuit) w.addBox(sb, db - sg * 7.1, hT - 1.2, 16, 0.5, 0.3, 5, [1.0, 0.82, 0.38], 0.1);
+          } else {
+            w.addBox(sb, db, 0.16, 12, 5.4, 10, 6, nuit ? [0.34, 0.32, 0.30] : [0.84, 0.80, 0.74], 0.3);
+            w.addBox(sb, db, 5.56, 13.4, 2.8, 11.4, 14, [0.58, 0.24, 0.12], 0.25);
+            // Iconic Indonesian blue/orange rooftop toren air water tank!
+            w.addBox(sb + 3.5, db + sg * 2.5, 5.6, 1.15, 1.45, 1.15, 6, k % 2 === 0 ? [0.08, 0.38, 0.78] : [0.92, 0.44, 0.08], 0.2);
+          }
+          w.objet();
+        }
+        // Parked Indonesian motorbikes neatly lined up outside roadside Indomaret / Warmindo!
+        const sp = S0 + 48;
+        if (jctDist(sp) > 26 && !nearUnderpassDip(sp)) {
+          w.objet('parkir_motor', sp, sg * 16.0);
+          for (let m = 0; m < 3; m++) {
+            const mx = sp + (m - 1) * 1.45, md = sg * 16.0;
+            w.addBox(mx, md, 0.18, 0.42, 0.65, 1.55, 6, m === 0 ? [0.78, 0.10, 0.12] : m === 1 ? [0.08, 0.10, 0.14] : [0.88, 0.88, 0.86], 0.2);
+            w.addBox(mx, md - sg * 0.25, 0.82, 0.36, 0.28, 0.55, 6, [0.12, 0.13, 0.15], 0.2);
+          }
+          w.objet();
+        }
+      }
       for (let s = S0 + 8; s < S0 + 120; s += 44) {
         if (jctDist(s) < 20 || nearUnderpassDip(s)) continue;
         lampadaire(w, s, -8.6, 0.16, -1, nuit);

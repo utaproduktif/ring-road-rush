@@ -35,7 +35,7 @@ export function cubeMesh() {
 // Renvoie aussi nTronc (indices du tronc et de ses bouchons, placés en tête : de quoi dessiner une souche seule)
 // et palme (une palme presque à plat, pour dessiner les palmes détachées : premier indice, nombre, milieu, azimut).
 export function palmMesh() {
-  /* >>> MONDES */ if (MONDE.arbres === 'sapin') return sapinMesh(); /* <<< MONDES */
+  /* >>> MONDES */ if (MONDE.ring) return angsanaMesh(); if (MONDE.arbres === 'sapin') return sapinMesh(); /* <<< MONDES */
   const v = [], idx = [];
   const push = (p, n, u, w, kind) => { v.push(p[0], p[1], p[2], n[0], n[1], n[2], u, w, kind); return v.length / 9 - 1; };
   const NS = 7, NR = 10;
@@ -185,3 +185,69 @@ export function sapinMesh() {
   return { v: new Float32Array(v), idx: new Uint16Array(idx), nTronc, palme };
 }
 // <<< MONDES
+
+
+// V8 Sculpted 3D Indonesian Angsana / Glodokan Tropical Shade Tree (NO Minecraft cubes!)
+function angsanaMesh() {
+  const v = [], idx = [];
+  const push = (p, n, u, w, kind) => { v.push(p[0], p[1], p[2], n[0], n[1], n[2], u, w, kind); return v.length / 9 - 1; };
+  const NS = 8, NR = 10;
+  for (let r = 0; r <= NR; r++) for (let a = 0; a <= NS; a++) {
+    const ang = a / NS * Math.PI * 2;
+    push([Math.cos(ang), r / NR, Math.sin(ang)], [Math.cos(ang), 0, Math.sin(ang)], a / NS, r / NR, 0);
+  }
+  for (let r = 0; r < NR; r++) for (let a = 0; a < NS; a++) {
+    const i0 = r * (NS + 1) + a, i1 = i0 + 1, i2 = i0 + NS + 1, i3 = i2 + 1;
+    idx.push(i0, i2, i1, i1, i2, i3);
+  }
+  for (const yc of [-1, 2]) {
+    const c = push([0, yc, 0], [0, yc < 0 ? -1 : 1, 0], 0, 0, 0.25), b = c + 1;
+    for (let a = 0; a <= NS; a++) { const ang = a / NS * Math.PI * 2; push([Math.cos(ang), yc, Math.sin(ang)], [0, yc < 0 ? -1 : 1, 0], Math.cos(ang), Math.sin(ang), 0.25); }
+    for (let a = 0; a < NS; a++) idx.push(c, b + a, b + a + 1);
+  }
+  const nTronc = idx.length;
+  // Lush organic multi-tier domed Angsana broadleaf shade canopy (42 overlapping curved boughs)
+  let seed = 4207;
+  const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const SEG = 5;
+  let palme = null;
+  const tiers = [
+    { y: -0.95, n: 10, L: 2.85, elev: 0.14, droop: 0.42, hw: 1.05 },
+    { y: -0.30, n: 12, L: 3.15, elev: 0.28, droop: 0.48, hw: 1.15 },
+    { y:  0.35, n: 10, L: 2.55, elev: 0.48, droop: 0.42, hw: 1.05 },
+    { y:  0.90, n: 6,  L: 1.80, elev: 0.72, droop: 0.30, hw: 0.92 },
+    { y:  1.25, n: 4,  L: 1.15, elev: 0.95, droop: 0.20, hw: 0.75 },
+  ];
+  let fid = 0;
+  for (const tr of tiers) {
+    for (let k = 0; k < tr.n; k++) {
+      const phi = (k / tr.n) * Math.PI * 2 + tr.y * 1.9 + (rng() - 0.5) * 0.45;
+      const L = tr.L * (0.86 + rng() * 0.28);
+      const elev = tr.elev + (rng() - 0.5) * 0.16;
+      const hw = tr.hw * (0.88 + rng() * 0.24);
+      const hx = Math.cos(phi), hz = Math.sin(phi);
+      const sx = -hz, sz = hx;
+      const kind = 1 + (fid++ % 64) / 64;
+      const base = v.length / 9, i0f = idx.length;
+      for (let j = 0; j <= SEG; j++) {
+        const u = j / SEG;
+        const rr = L * u * Math.cos(elev) + 0.12;
+        const yy = tr.y + L * u * Math.sin(elev) - tr.droop * L * u * u * 0.55;
+        const w = hw * Math.sin(Math.PI * Math.pow(u, 0.72));
+        const px = hx * rr, pz = hz * rr;
+        const nx = hx * 0.35, ny = 0.88, nz = hz * 0.35;
+        push([px - sx * w, yy - 0.14 * w, pz - sz * w], [nx - sx * 0.3, ny, nz - sz * 0.3], -1, u, kind);
+        push([px,          yy + 0.10 * w, pz         ], [nx,            ny, nz           ],  0, u, kind);
+        push([px + sx * w, yy - 0.14 * w, pz + sz * w], [nx + sx * 0.3, ny, nz + sz * 0.3],  1, u, kind);
+      }
+      for (let j = 0; j < SEG; j++) {
+        const a = base + j * 3, b = a + 3;
+        idx.push(a, b, a + 1, a + 1, b, b + 1, a + 1, b + 1, a + 2, a + 2, b + 1, b + 2);
+      }
+      if (!palme && tr.y < 0) {
+        palme = { debut: i0f, n: idx.length - i0f, centre: [hx * L * 0.5, tr.y, hz * L * 0.5], az: phi, L };
+      }
+    }
+  }
+  return { v: new Float32Array(v), idx: new Uint16Array(idx), nTronc, palme };
+}
