@@ -1933,7 +1933,11 @@ if (CAP) {
   /* >>> PARTIE */ window.__pollPad = pollPad;      // essais : manette simulée lue à la demande (dev/essai_flux.mjs) /* <<< PARTIE */
   window.__shot = (q = 0.92) => canvas.toDataURL('image/jpeg', q);
   window.__ready = true;
-} else requestAnimationFrame(loop);
+} else if (!new URLSearchParams(location.search).has('rec')) {
+  requestAnimationFrame(loop);
+}
+window.stepFixed = (dt = 1/30) => { tick(dt); };
+window.__recReady = true;
 
 
 // V8 Camera Toggle (C key: CHASE -> SPORT -> HOOD POV)

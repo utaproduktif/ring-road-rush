@@ -1940,12 +1940,13 @@ const STYLES_ENV_A = `
       alb = pow(max(rawBal, vec3(0.001)), vec3(2.15)) * 0.95;
       neonE = alb * ${MONDE.nuit ? '0.60' : '0.06'};
     }
-  } else if ((style == 29 || (style >= 30 && style <= 39)) && vPar.x < -20.0) {
+  } else if ((style == 29 || (style >= 30 && style <= 43 && style != 40)) && vPar.x < -20.0) {
     if (roof) {
       alb = vec3(0.24, 0.25, 0.27);
       neonE = vec3(0.0);
     } else {
-      float uxA = ((frontal && vNL.z > 0.5) || (!frontal && vNL.x > 0.5))
+      // V9 FIX: Flip only right-side (-Z) faces if needed; left-side (+Z) storefronts now read 100% left-to-right (no mirrored APOTEK K24)!
+      float uxA = ((!frontal && vNL.x > 0.5) || (frontal && vNL.z < -0.5))
         ? 1.0 - clamp(u / max(faceW, 0.01), 0.005, 0.995)
         : clamp(u / max(faceW, 0.01), 0.005, 0.995);
       vec2 uvA = vec2(uxA, clamp(1.0 - y / max(H, 0.01), 0.005, 0.995));
@@ -1953,18 +1954,21 @@ const STYLES_ENV_A = `
       if (style == 29) {
         float gi = mod(floor(vPar.y + 0.5), 2.0);
         atlasUV = (vec2(3.0, 3.0) + vec2(gi * 0.5 + uvA.x * 0.49 + 0.005, uvA.y * 0.49 + 0.005)) * 0.25;
-      } else if (style == 30) atlasUV = ((frontal ? vec2(0.0, 3.0) : vec2(2.0, 3.0)) + uvA) * 0.25; // Pakuwon Mall Front vs Tall Side Wall
-      else if (style == 31) atlasUV = ((frontal ? vec2(1.0, 1.0) : vec2(3.0, 1.0)) + uvA) * 0.25;   // Mie Gacoan Front vs Real Side Wall
-      else if (style == 32) atlasUV = ((frontal ? vec2(2.0, 1.0) : vec2(3.0, 1.0)) + uvA) * 0.25;   // Warmindo Front vs Real Side Wall
-      else if (style == 33) atlasUV = ((frontal ? vec2(3.0, 0.0) : vec2(3.0, 1.0)) + uvA) * 0.25;   // Bakpia/Gudeg Front vs Real Side Wall
+      } else if (style == 30) atlasUV = ((frontal ? vec2(0.0, 3.0) : vec2(2.0, 3.0)) + uvA) * 0.25; // Pakuwon Mall Jogja
+      else if (style == 31) atlasUV = ((frontal ? vec2(1.0, 1.0) : vec2(3.0, 1.0)) + uvA) * 0.25;   // Mie Gacoan
+      else if (style == 32) atlasUV = ((frontal ? vec2(2.0, 1.0) : vec2(3.0, 1.0)) + uvA) * 0.25;   // Warmindo Burjo + Fotokopi 24 Jam
+      else if (style == 33) atlasUV = ((frontal ? vec2(3.0, 0.0) : vec2(3.0, 1.0)) + uvA) * 0.25;   // Bakpia / Gudeg
       else if (style == 34) atlasUV = (vec2(2.0, 2.0) + uvA) * 0.25;                                // Halte Trans Jogja
-      else if (style == 35) atlasUV = ((frontal ? vec2(0.0, 0.0) : vec2(3.0, 1.0)) + uvA) * 0.25;   // Indomaret Front vs Real Side Wall
-      else if (style == 36) atlasUV = ((frontal ? vec2(2.0, 0.0) : vec2(3.0, 1.0)) + uvA) * 0.25;   // Alfamart Front vs Real Side Wall
-      else if (style == 37) atlasUV = ((frontal ? vec2(0.0, 1.0) : vec2(3.0, 1.0)) + uvA) * 0.25;   // SPBU Bright Store Front vs Real Side Wall
+      else if (style == 35) atlasUV = ((frontal ? vec2(0.0, 0.0) : vec2(3.0, 1.0)) + uvA) * 0.25;   // Indomaret Point
+      else if (style == 36) atlasUV = ((frontal ? vec2(2.0, 0.0) : vec2(3.0, 1.0)) + uvA) * 0.25;   // Alfamart
+      else if (style == 37) atlasUV = ((frontal ? vec2(0.0, 1.0) : vec2(3.0, 1.0)) + uvA) * 0.25;   // SPBU Pertamina Bright
+      else if (style == 41) atlasUV = ((frontal ? vec2(1.0, 0.0) : vec2(2.0, 3.0)) + uvA) * 0.25;   // RS JIH Hospital
+      else if (style == 42) atlasUV = ((frontal ? vec2(0.0, 2.0) : vec2(2.0, 3.0)) + uvA) * 0.25;   // Kampus UMY Yogyakarta
+      else if (style == 43) atlasUV = ((frontal ? vec2(1.0, 3.0) : vec2(3.0, 1.0)) + uvA) * 0.25;   // Toyota Nasmoco Showroom
       else if (style == 38) {
         atlasUV = (vec2(3.0, 3.0) + vec2(uvA.x * 0.49 + 0.005, 0.505 + uvA.y * 0.49)) * 0.25;
       } else {
-        vec2 buv = vec2(fract(u / 3.2), uvA.y);
+        vec2 buv = vec2(fract(u / 4.2), uvA.y);
         atlasUV = (vec2(3.0, 3.0) + vec2(0.505 + buv.x * 0.49, 0.505 + buv.y * 0.49)) * 0.25;
       }
       vec3 rawTex = texture(uJogjaAtlas, atlasUV).rgb;
@@ -2021,11 +2025,11 @@ export function adapteBox(src) {
   if (iSize.w == 6.0 && iRoad.z == -29.0) {
     vSize.w = 29.0;
     vCol.rgb = ${ID==='aurore'?'vec3(0.02, 0.10, 0.28)':'vec3(0.015, 0.20, 0.085)'};
-  } else if (iSize.w == 6.0 && iRoad.z <= -29.5 && iRoad.z >= -40.5) {
+  } else if (iSize.w == 6.0 && iRoad.z <= -29.5 && iRoad.z >= -44.5) {
     vSize.w = -iRoad.z;
   }`, 'BOX_VS');
     t = rep(t,'gl_Position = uViewProj * vec4(wp, 1.0);',
-      'gl_Position = iSize.w == 6.0 && iRoad.z == -30.0 ? vec4(2.,2.,2.,1.) : uViewProj * vec4(wp, 1.0);', 'BOX_VS');
+      'gl_Position = uViewProj * vec4(wp, 1.0);', 'BOX_VS');
     return t;
   }
   if (false) t = rep(t, 'if (iSize.w > 8.5) l.xz *= (1.0 - aPos.y);', 'if (iSize.w > 8.5 && (iSize.w < 11.5 || abs(iSize.w - 14.0) < 0.5)) l.xz *= (1.0 - aPos.y);\n  else if (abs(iSize.w - 12.0) < 0.5) l.xz *= 1.0 - 0.22 * aPos.y;      // MONDES : toits en pente, rochers un peu évasés', 'BOX_VS');

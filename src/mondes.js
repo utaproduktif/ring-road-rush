@@ -2818,6 +2818,9 @@ function makeJogja(nuit) {
         if (sm === 0 || sm === RING_LEN) {
           rambuHijau(w, S + 32, true, nuit, 0);
           buildBundaranJombor(w, S, nuit);
+          w.objet('toyota_nasmoco_jombor', S + 82, 26);
+          w.addBox(S + 82, 26, 0.16, 28, 11.0, 15, 6, [0.95, 0.95, 0.96], 0.15, -43, 0);
+          w.objet();
         } else {
           rambuHijau(w, S - 58, false, nuit, jIdx);
         }
@@ -2837,26 +2840,22 @@ function makeJogja(nuit) {
           }
           w.objet();
         } else if (sm === 960) {
-          // V4.2 PAKUWON MALL JOGJA: Photoreal glass podium (style -30) + cantilevered entrance canopy + Marriott tower!
-          w.objet('pakuwon_mall', S - 25, -36);
-          w.addBox(S - 25, -36, 0.16, 68, 22, 26, 2, [0.85, 0.88, 0.92], 0.05, 6, 1);
-          w.addBox(S - 25, -22.2, 4.6, 28, 0.65, 5.2, 6, [0.22, 0.24, 0.28], 0.2); // porte-cochere canopy
-          w.addBox(S - 10, -44, 22, 30, 36, 22, 3, lin('#4c6c80'), 0.2, 10, 2);
-          w.addBox(S - 25, -22.8, 16.5, 28, 2.2, 0.45, 5, [1.0, 0.78, 0.22], 0.2);
-          w.addBox(S - 25, -22.8, 22.0, 68, 0.65, 0.45, 5, [0.98, 0.90, 0.68], 0.1);
-          // V5 Big 3D Rooftop PAKUWON MALL JOGJA landmark signboard readable from 200m!
-          w.addBox(S - 25, -23.0, 22.8, 0.55, 5.2, 11.2, 6, [0.95, 0.95, 0.95], 0.2, -40, 4);
+          // V9 REAL PHOTOREAL PAKUWON MALL JOGJA (-30) + MARRIOTT TOWER!
+          w.objet('pakuwon_mall', S - 25, -34);
+          w.addBox(S - 25, -34, 0.16, 58, 24, 24, 6, [0.95, 0.95, 0.94], 0.15, -30, 0);
+          w.addBox(S - 10, -44, 24, 28, 34, 20, 3, lin('#4c6c80'), 0.2, 10, 2);
+          w.addBox(S - 25, -21.8, 24.1, 58, 0.55, 0.45, 5, [0.98, 0.88, 0.58], 0.1);
           w.objet();
-          // V7 ICONIC RS JIH (Jogja International Hospital) right opposite Pakuwon Mall on Ring Road Utara!
-          w.objet('rs_jih_jogja', S + 18, 36);
-          w.addBox(S + 18, 36, 0.16, 52, 16.5, 22, 1, [0.92, 0.94, 0.96], 0.2, 5, 0);
-          w.addBox(S + 18, 24.4, 3.8, 18, 0.55, 4.8, 6, [0.06, 0.44, 0.54], 0.2); // Emergency porte-cochere
-          w.addBox(S + 18, 24.6, 16.8, 52, 1.35, 0.55, 6, [0.05, 0.48, 0.46], 0.2); // Signature teal hospital crown
-          // Glowing red-white hospital cross emblem + warm top strip
-          w.addBox(S + 18, 24.1, 13.6, 1.1, 3.4, 0.35, 5, [0.95, 0.12, 0.14], 0.1);
-          w.addBox(S + 18, 24.1, 14.7, 3.4, 1.1, 0.35, 5, [0.95, 0.12, 0.14], 0.1);
+          // V9 REAL PHOTOREAL RS JIH (Jogja International Hospital -41) right opposite Pakuwon Mall!
+          w.objet('rs_jih_jogja', S + 18, 34);
+          w.addBox(S + 18, 34, 0.16, 48, 20, 22, 6, [0.95, 0.96, 0.96], 0.15, -41, 0);
+          w.addBox(S + 18, 22.8, 20.1, 48, 0.45, 0.40, 5, [0.06, 0.68, 0.64], 0.1);
           w.objet();
         } else if (sm === 1440) {
+          // V9 TOYOTA NASMOCO RING ROAD SHOWROOM (-43) on Ring Road Timur!
+          w.objet('toyota_nasmoco', S - 36, 26);
+          w.addBox(S - 36, 26, 0.16, 30, 11.5, 16, 6, [0.95, 0.95, 0.96], 0.15, -43, 0);
+          w.objet();
           // MAGUWOHARJO STADIUM: 4 tall floodlight towers
           for (const [os, od] of [[-26, -34], [26, -34], [-26, -68], [26, -68]]) {
             w.objet('stadion_tower', S + os, od);
@@ -2885,10 +2884,9 @@ function makeJogja(nuit) {
           w.addBox(S, 24, 0.65, 8.5, 0.6, 8.5, 6, [0.08, 0.25, 0.08], 0.3);
           w.addBox(S, 24, 1.2, 1.6, 5.5, 1.6, 14, [0.14, 0.58, 0.32], 0.2);
           w.objet();
-          w.objet('kampus_umy', S + 15, -36);
-          w.addBox(S + 15, -36, 0.16, 48, 18, 22, 1, lin('#e5e2d8'), 0.3, 5, 0);
-          w.addBox(S + 15, -36, 18.2, 30, 8, 18, 14, lin('#185e3a'), 0.2);
-          w.addBox(S + 15, -24.8, 12.0, 16, 1.6, 0.3, 5, [0.14, 0.78, 0.42], 0.2);
+          w.objet('kampus_umy', S + 15, -34);
+          w.addBox(S + 15, -34, 0.16, 52, 22, 22, 6, [0.94, 0.92, 0.88], 0.15, -42, 0);
+          w.addBox(S + 15, -34, 22.2, 18, 6.5, 16, 14, lin('#185e3a'), 0.2);
           w.objet();
         }
       }
